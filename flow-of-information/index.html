@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>≋</text></svg>" />
+  <title>流动的信息 · Flow of Information</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #05070d; }
+    #app { width: 100%; height: 100%; }
+    canvas { display: block; }
+
+    /* 片头文字 —— 呼应手稿意境 */
+    #intro {
+      position: fixed; left: 0; top: 0; width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      pointer-events: none; z-index: 10; color: #dff0f6;
+      font-family: "Songti SC", "SimSun", "Noto Serif SC", serif;
+      text-align: center; opacity: 0; animation: introFade 6s ease-in-out forwards;
+    }
+    #intro .title { font-size: 42px; letter-spacing: 12px; font-weight: 400;
+      text-shadow: 0 2px 30px rgba(60,190,230,0.55); }
+    #intro .sub { margin-top: 18px; font-size: 15px; letter-spacing: 6px; opacity: 0.75; }
+    #intro .line { margin-top: 40px; font-size: 13px; letter-spacing: 3px; opacity: 0.55; line-height: 2; }
+    @keyframes introFade {
+      0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; }
+    }
+
+    #hint {
+      position: fixed; bottom: 22px; left: 0; width: 100%; text-align: center;
+      color: rgba(223,240,246,0.35); font-size: 12px; letter-spacing: 3px;
+      font-family: "Songti SC", "SimSun", serif; pointer-events: none; z-index: 10;
+    }
+    #loading {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      color: #9fd8e8; font-family: "Songti SC", serif; font-size: 16px; letter-spacing: 6px;
+      background: #05070d; z-index: 20; transition: opacity 1s ease;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="loading">正 在 建 立 通 道 …</div>
+  <div id="intro">
+    <div class="title">流 动 的 信 息</div>
+    <div class="sub">FLOW OF INFORMATION</div>
+    <div class="line">有长短不一的框架，串联起场地、信息、建筑<br>地平线上的圆环不息环流，沟通上下层<br>信息在建筑中流动，传播着每一份美好与鼓励</div>
+  </div>
+  <div id="hint">拖动旋转 · 滚轮缩放</div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

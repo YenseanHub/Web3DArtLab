@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><polygon points='8,1 15,8 8,15 1,8' fill='none' stroke='%23cddcec' stroke-width='1.4'/><line x1='8' y1='1' x2='8' y2='15' stroke='%23e8f2fb' stroke-width='0.7'/></svg>" />
+  <title>镜面一 · 映射 · Mirror I — Reflection</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #070a10; }
+    #app { width: 100%; height: 100%; }
+    canvas { display: block; }
+
+    /* 片头文字 —— 冷银灰 + 暖白高光, 呼应镜面映射 */
+    #intro {
+      position: fixed; left: 0; top: 0; width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      pointer-events: none; z-index: 10; color: #e9eef5;
+      font-family: "Songti SC", "SimSun", "Noto Serif SC", serif;
+      text-align: center; opacity: 0; animation: introFade 6s ease-in-out forwards;
+    }
+    #intro .title { font-size: 42px; letter-spacing: 12px; font-weight: 400;
+      text-shadow: 0 2px 30px rgba(198,218,238,0.50), 0 0 64px rgba(255,240,214,0.16); }
+    #intro .sub { margin-top: 18px; font-size: 15px; letter-spacing: 6px; opacity: 0.72; color: #c3d2e2; }
+    #intro .line { margin-top: 40px; font-size: 13px; letter-spacing: 3px; opacity: 0.55; line-height: 2; }
+    @keyframes introFade {
+      0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; }
+    }
+
+    #hint {
+      position: fixed; bottom: 22px; left: 0; width: 100%; text-align: center;
+      color: rgba(226,236,246,0.32); font-size: 12px; letter-spacing: 3px;
+      font-family: "Songti SC", "SimSun", serif; pointer-events: none; z-index: 10;
+    }
+    #loading {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      color: #cbd9e8; font-family: "Songti SC", serif; font-size: 16px; letter-spacing: 6px;
+      background: #070a10; z-index: 20; transition: opacity 1s ease;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="loading">正 在 折 叠 镜 面 …</div>
+  <div id="intro">
+    <div class="title">镜 面 一 · 映 射</div>
+    <div class="sub">MIRROR I — REFLECTION</div>
+    <div class="line">主体是一个多边镜面效果的体块<br>内外反射着工程人不同的工作与生活场景<br>通过镜子一样的构件体，反应人生百态</div>
+  </div>
+  <div id="hint">拖动旋转 · 滚轮缩放</div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

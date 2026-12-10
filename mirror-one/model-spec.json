@@ -1,0 +1,53 @@
+{
+  "version": 2,
+  "project": "mirror-one",
+  "units": "meter",
+  "note": "《镜面一·映射》几何单一事实源 —— 按手稿构造重建: 单个封闭多边形体块, 正面轮廓为「上部尖顶五边形 + 下部矩形」的房屋形五边形 (extrude 沿深度拉伸成实心体), 表面用细棱线划分成多块镜面区域 (上部五边形面 / 下部矩形正面 / 左右斜侧面 / 顶部斜屋面); 火柴人是映在各镜面表面上的平面简笔人影 (plane), 不是站在地上的立体小人; 体块外围 2 圈大椭圆弧线; 中部一个小方块「相机切换」与圆圈箭头。blender/build.py 与 scripts/build-models.mjs 读取本文件生成同名 GLB, motif.js 给 plane 贴简笔人影纹理并把棱线/体块换成镜面 PBR。",
+  "materials": {
+    "mirror":     { "color": [0.55, 0.62, 0.70], "roughness": 0.05, "metallic": 0.95 },
+    "frame":      { "color": [0.20, 0.26, 0.34], "roughness": 0.42, "metallic": 0.70 },
+    "silhouette": { "color": [0.88, 0.90, 0.94], "roughness": 0.60, "metallic": 0.10, "emissive": [0.34, 0.38, 0.44], "emissiveIntensity": 0.9, "doubleSided": true },
+    "arc":        { "color": [0.40, 0.58, 0.76], "roughness": 0.30, "metallic": 0.50, "emissive": [0.10, 0.24, 0.38], "emissiveIntensity": 0.7 }
+  },
+  "models": [
+    {
+      "file": "mirror_cell.glb",
+      "parts": [
+        {
+          "type": "extrude", "name": "mirror_body",
+          "shape": [[-9, -8], [9, -8], [9, 1.4], [0, 10.5], [-9, 1.4]],
+          "depth": 13, "pos": [0, 9, 0], "rot": [0, 0, 0], "material": "mirror"
+        },
+
+        { "type": "box", "name": "seam_vert",   "size": [0.24, 18.5, 0.24], "pos": [0, 10.25, 6.62],      "rot": [0, 0, 0],       "material": "frame" },
+        { "type": "box", "name": "seam_horiz",  "size": [18, 0.24, 0.24],    "pos": [0, 10.4, 6.62],      "rot": [0, 0, 0],       "material": "frame" },
+        { "type": "box", "name": "seam_roof_l", "size": [12.8, 0.24, 0.24],  "pos": [-4.5, 14.95, 6.62],  "rot": [0, 0, 0.79],    "material": "frame" },
+        { "type": "box", "name": "seam_roof_r", "size": [12.8, 0.24, 0.24],  "pos": [4.5, 14.95, 6.62],   "rot": [0, 0, -0.79],   "material": "frame" },
+        { "type": "box", "name": "edge_left",   "size": [0.30, 9.4, 0.30],   "pos": [-9.1, 5.7, 6.62],    "rot": [0, 0, 0],       "material": "frame" },
+        { "type": "box", "name": "edge_right",  "size": [0.30, 9.4, 0.30],   "pos": [9.1, 5.7, 6.62],     "rot": [0, 0, 0],       "material": "frame" },
+        { "type": "box", "name": "edge_bottom", "size": [18.4, 0.30, 0.30],  "pos": [0, 1, 6.62],         "rot": [0, 0, 0],       "material": "frame" },
+
+        { "type": "box", "name": "camera_box", "size": [2.2, 2.2, 0.9], "pos": [0, 10.6, 6.9], "rot": [0, 0, 0], "material": "frame" },
+        { "type": "torus", "name": "camera_ring", "radius": 0.62, "tube": 0.10, "radialSegments": 8, "tubularSegments": 40, "pos": [0, 10.6, 7.42], "rot": [0, 0, 0], "material": "silhouette" },
+
+        { "type": "torus", "name": "arc_outer", "radius": 20, "tube": 0.13, "radialSegments": 8, "tubularSegments": 180, "pos": [0, 9, 0], "rot": [0.12, 0.16, 1.30], "scale": [1.0, 1.28, 1], "material": "arc" },
+        { "type": "torus", "name": "arc_inner", "radius": 16, "tube": 0.10, "radialSegments": 8, "tubularSegments": 160, "pos": [0, 9, 0], "rot": [0.12, -0.12, 1.30], "scale": [1.0, 1.28, 1], "material": "arc" }
+      ]
+    },
+    {
+      "file": "mirror_figures.glb",
+      "parts": [
+        { "type": "plane", "name": "fig_upper_1", "size": [3.4, 5.0], "pos": [-4.4, 13.4, 6.66], "rot": [0, 0, 0],       "material": "silhouette" },
+        { "type": "plane", "name": "fig_upper_2", "size": [3.4, 5.0], "pos": [0.4, 13.6, 6.66],  "rot": [0, 0, 0],       "material": "silhouette" },
+        { "type": "plane", "name": "fig_upper_3", "size": [3.6, 5.2], "pos": [5.0, 13.2, 6.66],  "rot": [0, 0, 0],       "material": "silhouette" },
+
+        { "type": "plane", "name": "fig_lower_1", "size": [5.6, 3.2], "pos": [0.6, 5.2, 6.66],   "rot": [0, 0, 0], "material": "silhouette" },
+
+        { "type": "plane", "name": "fig_side_l1", "size": [3.0, 4.6], "pos": [-9.18, 5.6, 3.0],  "rot": [0, -1.57079633, 0], "material": "silhouette" },
+        { "type": "plane", "name": "fig_side_l2", "size": [2.6, 4.0], "pos": [-9.18, 4.8, -1.2], "rot": [0, -1.57079633, 0], "material": "silhouette" },
+
+        { "type": "plane", "name": "fig_side_r1", "size": [3.0, 4.8], "pos": [9.18, 6.0, 2.4],   "rot": [0, 1.57079633, 0],  "material": "silhouette" }
+      ]
+    }
+  ]
+}

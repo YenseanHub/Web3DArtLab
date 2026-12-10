@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>♥</text></svg>" />
+  <title>我的建筑心 · My Architectural Heart</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #05070d; }
+    #app { width: 100%; height: 100%; }
+    canvas { display: block; }
+
+    /* 片头文字 —— 呼应手稿意境 */
+    #intro {
+      position: fixed; left: 0; top: 0; width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      pointer-events: none; z-index: 10; color: #f3e6d0;
+      font-family: "Songti SC", "SimSun", "Noto Serif SC", serif;
+      text-align: center; opacity: 0; animation: introFade 6s ease-in-out forwards;
+    }
+    #intro .title { font-size: 42px; letter-spacing: 12px; font-weight: 400;
+      text-shadow: 0 2px 30px rgba(220,120,60,0.5); }
+    #intro .sub { margin-top: 18px; font-size: 15px; letter-spacing: 6px; opacity: 0.75; }
+    #intro .line { margin-top: 40px; font-size: 13px; letter-spacing: 3px; opacity: 0.55; line-height: 2; }
+    @keyframes introFade {
+      0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; }
+    }
+
+    #hint {
+      position: fixed; bottom: 22px; left: 0; width: 100%; text-align: center;
+      color: rgba(243,230,208,0.35); font-size: 12px; letter-spacing: 3px;
+      font-family: "Songti SC", "SimSun", serif; pointer-events: none; z-index: 10;
+    }
+    #loading {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      color: #c9a882; font-family: "Songti SC", serif; font-size: 16px; letter-spacing: 6px;
+      background: #05070d; z-index: 20; transition: opacity 1s ease;
+    }
+
+    /* 交互层 —— 冷白细字 / 低饱和 / 半透明深色底 / 不拦截画布 */
+    :root { --ui-z: 12; }
+    body { touch-action: none; overscroll-behavior: none; -webkit-touch-callout: none; }
+    #info, #views {
+      position: fixed; z-index: var(--ui-z); pointer-events: none;
+      font-family: "Songti SC", "SimSun", "Noto Serif SC", serif;
+      color: rgba(226,236,246,0.72); font-weight: 400;
+    }
+    #info {
+      right: 28px; bottom: calc(94px + env(safe-area-inset-bottom));
+      min-width: 190px; max-width: 260px; padding: 12px 16px 13px;
+      background: rgba(7,13,22,0.52);
+      border-left: 1px solid rgba(190,214,236,0.28);
+      opacity: 0; visibility: hidden;
+    }
+    #info-title { font-size: 14px; letter-spacing: 4px; color: rgba(238,245,252,0.86); }
+    #info-desc {
+      margin-top: 8px; font-size: 12px; letter-spacing: 2px;
+      line-height: 1.8; opacity: 0.72;
+    }
+    #views {
+      right: 28px; bottom: calc(30px + env(safe-area-inset-bottom));
+      display: flex; gap: 6px;
+    }
+    #views button {
+      pointer-events: auto; touch-action: manipulation;
+      min-width: 44px; min-height: 44px; padding: 0 12px;
+      background: rgba(7,13,22,0.5);
+      border: 1px solid rgba(190,214,236,0.16); border-radius: 0;
+      font-family: inherit; font-size: 12px; font-weight: 400; letter-spacing: 3px;
+      color: rgba(226,236,246,0.62); cursor: pointer;
+    }
+    #views button:hover, #views button:focus-visible {
+      color: rgba(240,247,255,0.94); border-color: rgba(190,214,236,0.42); outline: none;
+    }
+    #views button.is-active {
+      color: rgba(240,247,255,0.9); border-bottom-color: rgba(190,214,236,0.6);
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="loading">正 在 沉 入 海 面 …</div>
+  <div id="intro">
+    <div class="title">我 的 建 筑 心</div>
+    <div class="sub">MY ARCHITECTURAL HEART</div>
+    <div class="line">在平静的海岸中漂浮着一根板凳<br>水面之下，倒影掩藏它的真实<br>孤寂阴沉的表象之下，是一颗火热赤诚的心</div>
+  </div>
+  <div id="hint">拖动旋转 · 滚轮缩放 · 点击查看</div>
+  <div id="info" role="status" aria-live="polite">
+    <div id="info-title"></div>
+    <div id="info-desc"></div>
+  </div>
+  <div id="views" aria-label="预设机位">
+    <button id="view-wide" type="button" data-view="wide">全景</button>
+    <button id="view-heart" type="button" data-view="heart">心脏</button>
+    <button id="view-horizon" type="button" data-view="horizon">海平线</button>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

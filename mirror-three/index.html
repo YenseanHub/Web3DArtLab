@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='13' font-size='14' fill='%23ff2a1f'>◇</text></svg>" />
+  <title>镜面三 · 折射 | Mirror III — Refraction</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #03060d; }
+    #app { width: 100%; height: 100%; }
+    canvas { display: block; }
+
+    /* 片头文字 —— 深黑蓝底 + 血红激光的冷峻基调 */
+    #intro {
+      position: fixed; left: 0; top: 0; width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      pointer-events: none; z-index: 10; color: #e9eef7;
+      font-family: "Songti SC", "SimSun", "Noto Serif SC", serif;
+      text-align: center; opacity: 0; animation: introFade 6s ease-in-out forwards;
+    }
+    #intro .title { font-size: 42px; letter-spacing: 12px; font-weight: 400;
+      text-shadow: 0 2px 34px rgba(255,42,31,0.60), 0 0 70px rgba(110,74,255,0.28); }
+    #intro .sub { margin-top: 18px; font-size: 15px; letter-spacing: 6px; opacity: 0.75;
+      color: #ff6a58; }
+    #intro .line { margin-top: 40px; font-size: 13px; letter-spacing: 3px; opacity: 0.58; line-height: 2; }
+    @keyframes introFade {
+      0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; }
+    }
+
+    #hint {
+      position: fixed; bottom: 22px; left: 0; width: 100%; text-align: center;
+      color: rgba(233,238,247,0.32); font-size: 12px; letter-spacing: 3px;
+      font-family: "Songti SC", "SimSun", serif; pointer-events: none; z-index: 10;
+    }
+    #loading {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      color: #ff5545; font-family: "Songti SC", serif; font-size: 16px; letter-spacing: 6px;
+      background: #03060d; z-index: 20; transition: opacity 1s ease;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="loading">正 在 追 踪 光 路 …</div>
+  <div id="intro">
+    <div class="title">镜 面 三 · 折 射</div>
+    <div class="sub">MIRROR III — REFRACTION</div>
+    <div class="line">多面体构成立体框架，一条信息的传递经过不同构件<br>有的人错过，有的人碰撞，有的人相遇了<br>人生，不也是这样一次次折转么</div>
+  </div>
+  <div id="hint">拖动旋转 · 滚轮缩放</div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

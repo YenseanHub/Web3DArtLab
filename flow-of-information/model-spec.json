@@ -1,0 +1,43 @@
+{
+  "version": 2,
+  "project": "flow-of-information",
+  "units": "meter",
+  "note": "《流动的信息》几何单一事实源 —— 按手稿构造重建: 中央上下叠置的两个水平方形中空框架 + 一根穿心竖直方柱 + 内嵌小方环与斜向连杆 (双层立方框架); 周围 6 根长短不一、顶端削尖的竖直长柱, 柱身刻 1·2·3… 数字刻度; 一个水平大椭圆环流环绕主体中部。blender/build.py 与 scripts/build-models.mjs 读取本文件生成同名 GLB, motif.js 读取 blade/torus 生成数据流光点与数字刻度。",
+  "materials": {
+    "concrete": { "color": [0.30, 0.34, 0.40], "roughness": 0.80, "metallic": 0.05 },
+    "metal":    { "color": [0.28, 0.34, 0.42], "roughness": 0.34, "metallic": 0.85 },
+    "glow":     { "color": [0.20, 0.85, 1.00], "roughness": 0.30, "metallic": 0.10, "emissive": [0.10, 0.55, 0.80], "emissiveIntensity": 0.8 }
+  },
+  "models": [
+    {
+      "file": "flow_bars.glb",
+      "parts": [
+        { "type": "frame", "name": "frame_upper", "size": [18, 18], "thickness": 1.7, "depth": 1.5, "pos": [0, 16, 0], "rot": [1.57079633, 0, 0], "material": "concrete" },
+        { "type": "frame", "name": "frame_lower", "size": [22, 22], "thickness": 1.9, "depth": 1.6, "pos": [0, 8, 0],  "rot": [1.57079633, 0, 0], "material": "concrete" },
+        { "type": "frame", "name": "frame_inner", "size": [8.6, 8.6], "thickness": 1.2, "depth": 1.1, "pos": [0, 16.2, 0], "rot": [1.57079633, 0, 0], "material": "concrete" },
+
+        { "type": "box", "name": "core_column", "size": [2.4, 20, 2.4], "pos": [0, 11, 0], "rot": [0, 0, 0], "material": "concrete" },
+        { "type": "box", "name": "corner_a", "size": [1.5, 8, 1.5], "pos": [8.1, 12, 8.1],   "rot": [0, 0, 0], "material": "concrete" },
+        { "type": "box", "name": "corner_b", "size": [1.5, 8, 1.5], "pos": [-8.1, 12, 8.1],  "rot": [0, 0, 0], "material": "concrete" },
+        { "type": "box", "name": "corner_c", "size": [1.5, 8, 1.5], "pos": [8.1, 12, -8.1],  "rot": [0, 0, 0], "material": "concrete" },
+        { "type": "box", "name": "corner_d", "size": [1.5, 8, 1.5], "pos": [-8.1, 12, -8.1], "rot": [0, 0, 0], "material": "concrete" },
+        { "type": "box", "name": "brace_x", "size": [17.6, 1.2, 1.2], "pos": [0, 12, 0], "rot": [0, 0.0, 0.42], "material": "concrete" },
+        { "type": "box", "name": "brace_z", "size": [1.2, 1.2, 17.6], "pos": [0, 12, 0], "rot": [0.42, 0, 0],  "material": "concrete" },
+
+        { "type": "blade", "name": "pillar_1", "size": [2.2, 2.2], "height": 27, "tip": 3.4, "tipOffset": [0.7, 0.2], "pos": [-13, 11.5, -9], "rot": [0, 0, 0], "material": "concrete" },
+        { "type": "blade", "name": "pillar_2", "size": [2.0, 2.0], "height": 31, "tip": 3.6, "tipOffset": [-0.5, 0.4], "pos": [13, 13.5, -8], "rot": [0, 0, 0], "material": "concrete" },
+        { "type": "blade", "name": "pillar_3", "size": [2.3, 2.3], "height": 19, "tip": 2.6, "tipOffset": [0.6, -0.3], "pos": [-15, 7.5, 6],  "rot": [0, 0, 0], "material": "concrete" },
+        { "type": "blade", "name": "pillar_4", "size": [1.9, 1.9], "height": 23, "tip": 3.0, "tipOffset": [-0.4, -0.5], "pos": [15, 9.5, 7], "rot": [0, 0, 0], "material": "concrete" },
+        { "type": "blade", "name": "pillar_5", "size": [2.1, 2.1], "height": 25, "tip": 3.2, "tipOffset": [0.3, 0.6], "pos": [0, 10.5, -16], "rot": [0, 0, 0], "material": "concrete" },
+        { "type": "blade", "name": "pillar_6", "size": [2.0, 2.0], "height": 17, "tip": 2.4, "tipOffset": [-0.6, 0.2], "pos": [-4, 6.5, 14], "rot": [0, 0, 0], "material": "concrete" }
+      ]
+    },
+    {
+      "file": "flow_ring.glb",
+      "parts": [
+        { "type": "torus", "name": "ring_main",  "radius": 23, "tube": 0.34, "radialSegments": 12, "tubularSegments": 200, "pos": [0, 6.5, 0], "rot": [1.57079633, 0, 0.10], "scale": [1.16, 0.94, 1], "material": "metal" },
+        { "type": "torus", "name": "ring_inner", "radius": 19, "tube": 0.16, "radialSegments": 10, "tubularSegments": 180, "pos": [0, 6.5, 0], "rot": [1.57079633, 0, 0.10], "scale": [1.16, 0.94, 1], "material": "glow" }
+      ]
+    }
+  ]
+}

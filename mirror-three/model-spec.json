@@ -1,0 +1,80 @@
+{
+  "version": 2,
+  "project": "mirror-three",
+  "units": "meter",
+  "note": "《镜面三·折射》几何单一事实源 —— 按手稿构造重建: 竖向多层格子框架塔 (正面 2 列 × 3 层矩形中空框 + 背面对应框 + 四角与中柱 + 长短/方向/粗细不同的错落竖柱), 每格内一块斜置镜面板; 底部 2 根削尖长腿与一个含红色源点的小方块; 一条从源点发射、在格子间 Z 字折返上升到塔顶的连续红色硬折线。blender/build.py 与 scripts/build-models.mjs 读取本文件生成同名 GLB, motif.js 读取 polyline 生成沿线流动的光点与拐点色散。",
+  "materials": {
+    "concrete": { "color": [0.30, 0.34, 0.40], "roughness": 0.80, "metallic": 0.05 },
+    "metal":    { "color": [0.20, 0.25, 0.33], "roughness": 0.34, "metallic": 0.85 },
+    "glass":    { "color": [0.58, 0.74, 0.88], "roughness": 0.08, "metallic": 0.00, "transmission": 0.9, "ior": 1.5, "thickness": 1.2 },
+    "ray":      { "color": [0.62, 0.03, 0.02], "roughness": 0.35, "metallic": 0.00, "emissive": [0.9, 0.06, 0.02], "emissiveIntensity": 0.9 },
+    "source":   { "color": [0.95, 0.10, 0.03], "roughness": 0.25, "metallic": 0.00, "emissive": [1.0, 0.18, 0.05], "emissiveIntensity": 1.4 }
+  },
+  "models": [
+    {
+      "file": "mirror_prisms.glb",
+      "parts": [
+        { "type": "frame", "name": "cell_f_a", "size": [8.6, 7.4], "thickness": 0.9, "depth": 0.9, "pos": [-4.8, 20, 6.2], "rot": [0, 0, 0], "material": "concrete" },
+        { "type": "frame", "name": "cell_f_b", "size": [8.6, 7.4], "thickness": 0.9, "depth": 0.9, "pos": [4.8, 20, 6.2],  "rot": [0, 0, 0], "material": "concrete" },
+        { "type": "frame", "name": "cell_f_c", "size": [8.6, 7.4], "thickness": 0.9, "depth": 0.9, "pos": [-4.8, 12, 6.2], "rot": [0, 0, 0], "material": "concrete" },
+        { "type": "frame", "name": "cell_f_d", "size": [8.6, 7.4], "thickness": 0.9, "depth": 0.9, "pos": [4.8, 12, 6.2],  "rot": [0, 0, 0], "material": "concrete" },
+        { "type": "frame", "name": "cell_f_e", "size": [8.6, 7.4], "thickness": 0.9, "depth": 0.9, "pos": [-4.8, 4, 6.2],  "rot": [0, 0, 0], "material": "concrete" },
+        { "type": "frame", "name": "cell_f_f", "size": [8.6, 7.4], "thickness": 0.9, "depth": 0.9, "pos": [4.8, 4, 6.2],   "rot": [0, 0, 0], "material": "concrete" },
+
+        { "type": "frame", "name": "cell_b_a", "size": [8.6, 7.4], "thickness": 0.8, "depth": 0.8, "pos": [-4.8, 20, -6.2], "rot": [0, 0, 0], "material": "metal" },
+        { "type": "frame", "name": "cell_b_b", "size": [8.6, 7.4], "thickness": 0.8, "depth": 0.8, "pos": [4.8, 20, -6.2],  "rot": [0, 0, 0], "material": "metal" },
+        { "type": "frame", "name": "cell_b_c", "size": [8.6, 7.4], "thickness": 0.8, "depth": 0.8, "pos": [-4.8, 12, -6.2], "rot": [0, 0, 0], "material": "metal" },
+        { "type": "frame", "name": "cell_b_d", "size": [8.6, 7.4], "thickness": 0.8, "depth": 0.8, "pos": [4.8, 12, -6.2],  "rot": [0, 0, 0], "material": "metal" },
+        { "type": "frame", "name": "cell_b_e", "size": [8.6, 7.4], "thickness": 0.8, "depth": 0.8, "pos": [-4.8, 4, -6.2],  "rot": [0, 0, 0], "material": "metal" },
+        { "type": "frame", "name": "cell_b_f", "size": [8.6, 7.4], "thickness": 0.8, "depth": 0.8, "pos": [4.8, 4, -6.2],   "rot": [0, 0, 0], "material": "metal" },
+
+        { "type": "box", "name": "post_L_f",  "size": [1.2, 27, 1.2], "pos": [-9.6, 13.5, 6.2],  "rot": [0, 0, 0],        "material": "concrete" },
+        { "type": "box", "name": "post_R_f",  "size": [1.4, 27, 1.4], "pos": [9.6, 13.5, 6.2],   "rot": [0, 0, 0],        "material": "concrete" },
+        { "type": "box", "name": "post_C_f",  "size": [1.0, 27, 1.0], "pos": [0, 13.5, 6.2],     "rot": [0, 0, 0],        "material": "concrete" },
+        { "type": "box", "name": "post_L_b",  "size": [1.1, 27, 1.1], "pos": [-9.6, 13.5, -6.2], "rot": [0, 0, 0],        "material": "metal" },
+        { "type": "box", "name": "post_R_b",  "size": [1.0, 24, 1.0], "pos": [9.6, 15.0, -6.2],  "rot": [0, 0, 0],        "material": "metal" },
+        { "type": "box", "name": "post_tilt", "size": [1.1, 19, 1.1], "pos": [12.4, 9.5, 1.0],   "rot": [0, 0, -0.13],    "material": "concrete" },
+        { "type": "box", "name": "beam_top",  "size": [21, 1.1, 1.1], "pos": [0, 26.3, 6.2],     "rot": [0, 0, 0],        "material": "concrete" },
+        { "type": "box", "name": "beam_side", "size": [1.1, 1.1, 12.4], "pos": [-9.6, 26.3, 0],  "rot": [0, 0, 0],        "material": "metal" },
+
+        { "type": "box", "name": "pane_a", "size": [7.6, 0.28, 6.4], "pos": [-4.8, 20, 6.2], "rot": [0.42, 0, 0.16],  "material": "glass" },
+        { "type": "box", "name": "pane_b", "size": [7.6, 0.28, 6.4], "pos": [4.8, 20, 6.2],  "rot": [-0.38, 0, -0.14], "material": "glass" },
+        { "type": "box", "name": "pane_c", "size": [7.6, 0.28, 6.4], "pos": [-4.8, 12, 6.2], "rot": [-0.44, 0, 0.12],  "material": "glass" },
+        { "type": "box", "name": "pane_d", "size": [7.6, 0.28, 6.4], "pos": [4.8, 12, 6.2],  "rot": [0.40, 0, -0.18],  "material": "glass" },
+        { "type": "box", "name": "pane_e", "size": [7.6, 0.28, 6.4], "pos": [-4.8, 4, 6.2],  "rot": [0.36, 0, -0.12],  "material": "glass" },
+        { "type": "box", "name": "pane_f", "size": [7.6, 0.28, 6.4], "pos": [4.8, 4, 6.2],   "rot": [-0.42, 0, 0.16],  "material": "glass" },
+
+        { "type": "blade", "name": "leg_L", "size": [2.2, 2.2], "height": 7.0, "tip": 1.8, "pos": [-5.6, 0.6, 6.2], "rot": [0, 0, 3.14159265], "material": "concrete" },
+        { "type": "blade", "name": "leg_R", "size": [2.2, 2.2], "height": 7.0, "tip": 1.8, "pos": [5.6, 0.6, 6.2],  "rot": [0, 0, 3.14159265], "material": "concrete" },
+        { "type": "box",   "name": "source_box", "size": [2.4, 2.4, 2.4], "pos": [0, 3.4, 7.6], "rot": [0, 0, 0], "material": "metal" }
+      ]
+    },
+    {
+      "file": "mirror_rays.glb",
+      "parts": [
+        { "type": "sphere", "name": "source_dot", "radius": 0.62, "pos": [0, 3.4, 8.95], "material": "source" },
+        {
+          "type": "polyline", "name": "ray_path", "radius": 0.13, "radialSegments": 8,
+          "pos": [0, 0, 0], "material": "ray",
+          "points": [
+            [0, 3.4, 8.95],
+            [-4.6, 6.4, 7.5],
+            [4.8, 9.2, 7.5],
+            [-4.8, 12.6, 7.5],
+            [4.6, 15.4, 7.5],
+            [-4.8, 18.8, 7.5],
+            [4.8, 21.4, 7.5],
+            [-4.6, 24.2, 7.5],
+            [4.8, 26.6, 7.5],
+            [0, 28.6, 8.4]
+          ]
+        },
+        {
+          "type": "polyline", "name": "ray_emit", "radius": 0.09, "radialSegments": 8,
+          "pos": [0, 0, 0], "material": "ray",
+          "points": [[0, 3.4, 8.95], [-2.2, 1.2, 10.4], [-3.6, -0.8, 11.8]]
+        }
+      ]
+    }
+  ]
+}

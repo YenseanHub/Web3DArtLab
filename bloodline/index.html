@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='2.4' fill='%23ff2a12'/><path d='M8 0v5M8 11v5M0 8h5M11 8h5' stroke='%23ff2a12' stroke-width='1.3'/></svg>" />
+  <title>血脉 · BLOODLINE</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0608; }
+    #app { width: 100%; height: 100%; }
+    canvas { display: block; }
+
+    /* 片头文字 —— 冷硬构架之下, 奔流不息的血脉 */
+    #intro {
+      position: fixed; left: 0; top: 0; width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      pointer-events: none; z-index: 10; color: #f7e4de;
+      font-family: "Songti SC", "SimSun", "Noto Serif SC", serif;
+      text-align: center; opacity: 0; animation: introFade 6s ease-in-out forwards;
+    }
+    #intro .title { font-size: 42px; letter-spacing: 12px; font-weight: 400;
+      text-shadow: 0 2px 34px rgba(255,42,18,0.62); }
+    #intro .sub { margin-top: 18px; font-size: 15px; letter-spacing: 6px; opacity: 0.78; color: #ff8a6e; }
+    #intro .line { margin-top: 40px; font-size: 13px; letter-spacing: 3px; opacity: 0.58; line-height: 2; }
+    @keyframes introFade {
+      0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; }
+    }
+
+    #hint {
+      position: fixed; bottom: 22px; left: 0; width: 100%; text-align: center;
+      color: rgba(247,228,222,0.35); font-size: 12px; letter-spacing: 3px;
+      font-family: "Songti SC", "SimSun", serif; pointer-events: none; z-index: 10;
+    }
+    #loading {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      color: #ff6b4a; font-family: "Songti SC", serif; font-size: 16px; letter-spacing: 6px;
+      background: #0a0608; z-index: 20; transition: opacity 1s ease;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="loading">正 在 唤 醒 血 脉 …</div>
+  <div id="intro">
+    <div class="title">血 脉</div>
+    <div class="sub">BLOODLINE</div>
+    <div class="line">世人眼中，我们是冷酷的砖，是没有生命的一个个结构体<br>但在这外表之下，可见我们流动的血脉<br>我们是支撑起都市人们的血肉之躯</div>
+  </div>
+  <div id="hint">拖动旋转 · 滚轮缩放</div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
