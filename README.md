@@ -12,7 +12,7 @@ if you like, star ⭐ it ~Thank you
 一品框架漂浮在平静的海洋，水面之下藏着一颗火热赤诚的心。
 Three.js 实时渲染的手稿 CG：心跳环波、残骸厚雪与融雪、倒影泄露记忆、深海生物光、可开关环境声。
 
-![建筑的心](bim-heart/docs/screenshots/overview.png)
+![建筑的心](bim-heart/docs/screenshots/overview.jpg)
 
 详见 [bim-heart/README.md](bim-heart/README.md)
 
@@ -22,7 +22,7 @@ Three.js 实时渲染的手稿 CG：心跳环波、残骸厚雪与融雪、倒�
 BIM 构件数据与"只有建筑人才懂的温暖"沿建筑流动；图纸标注、同步提升层、你我光点、钢筋 X-ray、
 构件属性卡、右上角现代诗与电影级后期。
 
-![流动的信息](flow-of-information/qa-final.png)
+![流动的信息](flow-of-information/docs/overview.jpg)
 
 详见 [flow-of-information/README.md](flow-of-information/README.md)
 
@@ -30,7 +30,7 @@ BIM 构件数据与"只有建筑人才懂的温暖"沿建筑流动；图纸标�
 
 单个封闭的多边形镜面体块（房屋形轮廓挤出），表面细分镜面区域，反射泄露环境与记忆。
 
-![镜面一](mirror-one/qa-final.png)
+![镜面一](mirror-one/docs/overview.jpg)
 
 详见 [mirror-one/README.md](mirror-one/README.md)
 
@@ -38,7 +38,7 @@ BIM 构件数据与"只有建筑人才懂的温暖"沿建筑流动；图纸标�
 
 竖向多层格子框架塔：正面 2 列 × 3 层中空框格 + 背框与角柱，四周错落竖柱、底部削尖长腿，折射光路。
 
-![镜面三](mirror-three/qa-final.png)
+![镜面三](mirror-three/docs/overview.jpg)
 
 详见 [mirror-three/README.md](mirror-three/README.md)
 
@@ -46,7 +46,7 @@ BIM 构件数据与"只有建筑人才懂的温暖"沿建筑流动；图纸标�
 
 上下两层整体构架：上层 X 形交叉的 4 根粗方臂从中心发散，中心留空露出球状心脏，末端平切方形。
 
-![血脉](bloodline/qa-final.png)
+![血脉](bloodline/docs/overview.jpg)
 
 详见 [bloodline/README.md](bloodline/README.md)
 
