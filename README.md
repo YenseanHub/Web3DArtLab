@@ -16,6 +16,40 @@ Three.js 实时渲染的手稿 CG：心跳环波、残骸厚雪与融雪、倒�
 
 详见 [bim-heart/README.md](bim-heart/README.md)
 
+### 流动的信息 · flow-of-information
+
+纯黑空洞中的手稿框架：双层方框、穿心柱、长短不一的平截口长柱、变截面悬挑梁与一品框架，清水混凝土材质。
+BIM 构件数据与"只有建筑人才懂的温暖"沿建筑流动；图纸标注、同步提升层、你我光点、钢筋 X-ray、
+构件属性卡、右上角现代诗与电影级后期。
+
+![流动的信息](flow-of-information/qa-final.png)
+
+详见 [flow-of-information/README.md](flow-of-information/README.md)
+
+### 镜面一 · 映射 · mirror-one
+
+单个封闭的多边形镜面体块（房屋形轮廓挤出），表面细分镜面区域，反射泄露环境与记忆。
+
+![镜面一](mirror-one/qa-final.png)
+
+详见 [mirror-one/README.md](mirror-one/README.md)
+
+### 镜面三 · 折射 · mirror-three
+
+竖向多层格子框架塔：正面 2 列 × 3 层中空框格 + 背框与角柱，四周错落竖柱、底部削尖长腿，折射光路。
+
+![镜面三](mirror-three/qa-final.png)
+
+详见 [mirror-three/README.md](mirror-three/README.md)
+
+### 血脉 · bloodline
+
+上下两层整体构架：上层 X 形交叉的 4 根粗方臂从中心发散，中心留空露出球状心脏，末端平切方形。
+
+![血脉](bloodline/qa-final.png)
+
+详见 [bloodline/README.md](bloodline/README.md)
+
 example images
 
 ![image](public/thumbnail/saplings/coneAnchor.jpg)
