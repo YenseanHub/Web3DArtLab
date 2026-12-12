@@ -7,47 +7,99 @@
   <title>流动的信息 · Flow of Information</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #05070d; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
     #app { width: 100%; height: 100%; }
     canvas { display: block; }
-
-    /* 片头文字 —— 呼应手稿意境 */
-    #intro {
-      position: fixed; left: 0; top: 0; width: 100%; height: 100%;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      pointer-events: none; z-index: 10; color: #dff0f6;
-      font-family: "Songti SC", "SimSun", "Noto Serif SC", serif;
-      text-align: center; opacity: 0; animation: introFade 6s ease-in-out forwards;
-    }
-    #intro .title { font-size: 42px; letter-spacing: 12px; font-weight: 400;
-      text-shadow: 0 2px 30px rgba(60,190,230,0.55); }
-    #intro .sub { margin-top: 18px; font-size: 15px; letter-spacing: 6px; opacity: 0.75; }
-    #intro .line { margin-top: 40px; font-size: 13px; letter-spacing: 3px; opacity: 0.55; line-height: 2; }
-    @keyframes introFade {
-      0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; }
-    }
 
     #hint {
       position: fixed; bottom: 22px; left: 0; width: 100%; text-align: center;
       color: rgba(223,240,246,0.35); font-size: 12px; letter-spacing: 3px;
       font-family: "Songti SC", "SimSun", serif; pointer-events: none; z-index: 10;
     }
+    /* 右上角现代诗: 竖排冷白细字, 片头结束后淡入, 不拦截画布 (同 bim-heart) */
+    #poem {
+      position: fixed; top: 26px; right: 28px; z-index: 10;
+      pointer-events: none; writing-mode: vertical-rl;
+      font-family: "Songti SC", "SimSun", "Noto Serif SC", serif;
+      color: rgba(226,236,246,0.50); font-size: 13px; font-weight: 400;
+      letter-spacing: 4px; line-height: 2.1; max-height: 66vh;
+      text-shadow: 0 0 14px rgba(0,0,0,0.85);
+      opacity: 0; animation: poemFade 4s ease 6.5s forwards;
+      padding: 8px 4px 8px 26px;
+      background: linear-gradient(to left, rgba(0,0,0,0.62), rgba(0,0,0,0));
+    }
+    #poem .poem-title {
+      font-size: 14px; letter-spacing: 6px;
+      color: rgba(238,245,252,0.62);
+    }
+    #poem p { margin-right: 14px; }
+    #poem .poem-note { font-size: 11px; color: rgba(226,236,246,0.34); letter-spacing: 3px; }
+    @keyframes poemFade { to { opacity: 1; } }
+    @media (max-width: 640px) {
+      #poem { top: 16px; right: 14px; font-size: 11px; letter-spacing: 2px; line-height: 1.9; max-height: 44vh; }
+      #poem p { margin-right: 9px; }
+    }
+    /* 左上: 钢筋 X-ray 开关 */
+    #xray {
+      position: fixed; top: 26px; left: 26px; z-index: 10;
+      padding: 8px 14px; border-radius: 0; cursor: pointer;
+      background: rgba(8,12,18,0.55); border: 1px solid rgba(190,214,236,0.25);
+      color: rgba(226,236,246,0.75); font-size: 12px; letter-spacing: 2px;
+      font-family: "Songti SC", "SimSun", serif;
+    }
+    #xray.is-on { color: #9fe8ff; border-color: rgba(159,232,255,0.6); }
+    /* 右下: 构件属性卡 */
+    #info {
+      position: fixed; right: 26px; bottom: 56px; z-index: 10; width: 264px;
+      padding: 14px 16px; border-radius: 8px;
+      background: rgba(8,12,18,0.82); border: 1px solid rgba(190,214,236,0.22);
+      color: rgba(226,236,246,0.8); font-size: 12px;
+      font-family: "Songti SC", "SimSun", "Noto Serif SC", serif;
+      opacity: 0; pointer-events: none; transform: translateY(8px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #info.is-on { opacity: 1; pointer-events: auto; transform: none; }
+    #info-close {
+      position: absolute; top: 8px; right: 10px; cursor: pointer;
+      color: rgba(226,236,246,0.45); font-size: 14px; line-height: 1;
+    }
+    #info .info-title {
+      color: #9fe8ff; font-size: 15px; letter-spacing: 3px; margin-bottom: 8px;
+    }
+    #info .info-row { display: flex; justify-content: space-between; gap: 10px; line-height: 1.9; }
+    #info .info-row span { color: rgba(226,236,246,0.45); letter-spacing: 2px; flex: none; }
+    #info .info-row b { font-weight: 400; text-align: right; }
+    #info .info-warm {
+      margin-top: 10px; padding-top: 8px; color: #ffd9a0;
+      border-top: 1px dashed rgba(255,217,160,0.3); letter-spacing: 1px; line-height: 1.7;
+    }
+    @media (max-width: 640px) {
+      #xray { top: 14px; left: 14px; }
+      #info { right: 14px; bottom: 48px; width: 224px; }
+    }
     #loading {
       position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
       color: #9fd8e8; font-family: "Songti SC", serif; font-size: 16px; letter-spacing: 6px;
-      background: #05070d; z-index: 20; transition: opacity 1s ease;
+      background: #000; z-index: 20; transition: opacity 1s ease;
     }
   </style>
 </head>
 <body>
   <div id="app"></div>
   <div id="loading">正 在 建 立 通 道 …</div>
-  <div id="intro">
-    <div class="title">流 动 的 信 息</div>
-    <div class="sub">FLOW OF INFORMATION</div>
-    <div class="line">有长短不一的框架，串联起场地、信息、建筑<br>地平线上的圆环不息环流，沟通上下层<br>信息在建筑中流动，传播着每一份美好与鼓励</div>
-  </div>
   <div id="hint">拖动旋转 · 滚轮缩放</div>
+  <button id="xray" type="button" aria-pressed="false">钢筋 X-RAY</button>
+  <div id="info" role="status" aria-live="polite">
+    <div id="info-close" role="button" aria-label="关闭">×</div>
+    <div id="info-body"></div>
+  </div>
+  <div id="poem" role="note" aria-label="诗：流动的信息">
+    <div class="poem-title">流动的信息</div>
+    <p>把地平线向上延伸，叫作上限；<br>向下延伸，叫作下限。<br>长短不一的框架站在上下之间，<br>架起天与地、你与我、上层与下层。</p>
+    <p>数字沿着柱身向上攀爬，<br>温暖绕着地平线环流；<br>圆环不息，川流不息，<br>信息在混凝土里低声传递。</p>
+    <p>它传递每一份美好和鼓励，<br>像同步脉冲掠过梁柱的那一瞬；<br>上下层之间、你与我之间，<br>流动的信息，从未停息。</p>
+    <div class="poem-note">· 大鸿</div>
+  </div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

@@ -1,20 +1,19 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createOcean } from './shaders/ocean.js';
-import { createSky } from './shaders/sky.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createComposer } from './scene/postprocessing.js';
-import { createDebris } from './scene/debris.js';
-import { createReflection } from './scene/reflection.js';
-import { createDepth } from './scene/depth.js';
-import { createConcreteMaps, createVolumetricShafts } from './scene/cinematic.js';
-import { createMotif } from './scene/motif.js';
+import { createStructure } from './scene/structure.js';
+import { createFlow } from './scene/flow.js';
+import { createAnnotations } from './scene/annotations.js';
+import { createAmbience } from './scene/ambience.js';
+import { createRebar } from './scene/rebar.js';
+import { createPick } from './scene/pick.js';
 import { THEME } from './theme.js';
 
 /**
- * 通用主循环 (共享底座 v2)
- * 4 个项目共用本文件, 全部差异由 theme.js / motif.js / model-spec.json 驱动:
- *   Blender(bpy) 或 Node 生成器 -> public/models/*.glb -> GLTFLoader -> 场景
+ * 《流动的信息》主循环 —— 纯黑空洞版
+ * 手稿框架程序化搭建 (structure.js) + 数字/信息流特效 (flow.js)。
+ * 无海面 / 天空 / 月光 / 倒影, 仅中性布光 + 辉光, 让信息流成为唯一的光。
  */
 const T = THEME;
 const container = document.getElementById('app');
@@ -25,21 +24,29 @@ const container = document.getElementById('app');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.toneMapping = THREE.AgXToneMapping;        // AgX 高光滚降, CG 电影感
+renderer.toneMapping = THREE.AgXToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 container.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(T.fog.color, T.fog.density);
+scene.background = new THREE.Color(T.background);
+// 黑雾: 远处构件沉入黑洞, 建立空气深度而不改变纯黑背景
+scene.fog = new THREE.FogExp2(0x000000, 0.0045);
 
-const camera = new THREE.PerspectiveCamera(T.camera.fov, window.innerWidth / window.innerHeight, 0.1, 1000);
+// 极淡 IBL: 混凝土微反射与真实材质响应, 背景保持纯黑
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.12;
+pmrem.dispose();
+
+const camera = new THREE.PerspectiveCamera(T.camera.fov, window.innerWidth / window.innerHeight, 0.1, 600);
 const DEFAULT_CAM = new THREE.Vector3(...T.camera.position);
 const DEFAULT_TARGET = new THREE.Vector3(...T.camera.target);
 const INTRO_FROM = new THREE.Vector3(...T.camera.introFrom);
 const INTRO_TARGET = new THREE.Vector3(...T.camera.introTarget);
-camera.position.copy(DEFAULT_CAM);
+camera.position.copy(INTRO_FROM);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -47,132 +54,70 @@ controls.dampingFactor = 0.05;
 controls.target.copy(DEFAULT_TARGET);
 controls.minDistance = T.camera.minDistance;
 controls.maxDistance = T.camera.maxDistance;
-controls.maxPolarAngle = Math.PI * 0.52;
-controls.autoRotate = false;
 
 const introStart = performance.now();
 let introActive = true;
 
-const sunDirection = new THREE.Vector3(...T.sunDirection).normalize();
-
 // ------------------------------------------------------------
-// 天空 + IBL (PMREM 烘焙天穹)
+// 中性布光 (无月光)
 // ------------------------------------------------------------
-const sky = createSky(sunDirection, T.sky);
-const pmrem = new THREE.PMREMGenerator(renderer);
-const envScene = new THREE.Scene();
-envScene.add(sky.mesh);
-// 天空球半径 900, far 必须抬到 1000, 否则被裁掉烘焙成全黑
-scene.environment = pmrem.fromScene(envScene, 0.04, 0.1, 1000).texture;
-scene.environmentIntensity = T.environmentIntensity;
-pmrem.dispose();
-scene.add(sky.mesh);
-
-// ------------------------------------------------------------
-// 海面 + 通用脉动 uniform
-// ------------------------------------------------------------
-const pulseUniform = { value: 0 };
-const ocean = createOcean(sunDirection, pulseUniform, {
-  ...T.ocean,
-  focusPos: T.focusPosition,
-});
-ocean.mesh.renderOrder = 10;
-scene.add(ocean.mesh);
-
-const concreteMaps = createConcreteMaps();
-const debris = createDebris(scene, concreteMaps, T.debris);
-const depth = createDepth(scene, T.depth || {});
-
-// 平面倒影: 镜像相机渲染水上场景 -> 纹理, 由海面 shader 采样
-const reflection = createReflection(renderer, scene, camera);
-ocean.uniforms.uReflection.value = reflection.target.texture;
-
-// ------------------------------------------------------------
-// 光照
-// ------------------------------------------------------------
-const sunLight = new THREE.DirectionalLight(T.lights.sun.color, T.lights.sun.intensity);
-sunLight.position.copy(sunDirection).multiplyScalar(60);
-sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(2048, 2048);
-sunLight.shadow.camera.near = 1;
-sunLight.shadow.camera.far = 200;
-const d = 30;
-sunLight.shadow.camera.left = -d;
-sunLight.shadow.camera.right = d;
-sunLight.shadow.camera.top = d;
-sunLight.shadow.camera.bottom = -d;
-sunLight.shadow.bias = -0.0001;
-sunLight.shadow.normalBias = 0.02;
-sunLight.shadow.radius = 3;
-scene.add(sunLight);
-
-scene.add(new THREE.HemisphereLight(T.lights.hemi.sky, T.lights.hemi.ground, T.lights.hemi.intensity));
-
-const rimLight = new THREE.DirectionalLight(T.lights.rim.color, T.lights.rim.intensity);
-rimLight.position.set(0.65, 0.42, 0.62).multiplyScalar(60);
-scene.add(rimLight);
-
-const shafts = createVolumetricShafts(scene, sunDirection, {
-  color: T.shafts.color,
-  intensity: T.shafts.intensity,
-});
-shafts.group.visible = T.shafts.enabled;
-
-const focusLight = new THREE.PointLight(T.lights.focus.color, 0, T.lights.focus.distance, 2);
-focusLight.position.set(T.focusPosition[0], -0.3, T.focusPosition[2]);
-scene.add(focusLight);
-
-// ------------------------------------------------------------
-// 主题特效层
-// ------------------------------------------------------------
-const motif = createMotif(scene, { THREE, concreteMaps, ocean, sunDirection, theme: T, scene });
-
-// ------------------------------------------------------------
-// 加载 Blender / Node 生成的 GLB
-// ------------------------------------------------------------
-const loader = new GLTFLoader();
-window.__diag = { project: T.id, models: {}, expected: T.models.length };
-
-function hideLoading() {
-  const el = document.getElementById('loading');
-  if (!el) return;
-  el.style.opacity = '0';
-  setTimeout(() => el.remove(), 1000);
-}
-
-const manager = new THREE.LoadingManager();
-manager.onLoad = hideLoading;
-setTimeout(hideLoading, 6000);   // 兜底: 加载异常时不让遮罩永久盖住
-loader.manager = manager;
-
-for (const m of T.models) {
-  loader.load(m.url, (gltf) => {
-    window.__diag.models[m.name] = true;
-    const group = gltf.scene;
-    group.traverse((o) => {
-      if (!o.isMesh) return;
-      o.castShadow = true;
-      o.receiveShadow = true;
-      if (m.material === 'concrete' && o.material) {
-        // 程序化法线 + 粗糙度贴图, 打破纯色塑料感; 棱边由 IBL 产生微反射
-        o.material.roughness = 0.72;
-        o.material.metalness = 0.05;
-        o.material.envMapIntensity = 0.9;
-        o.material.normalMap = concreteMaps.normalMap;
-        o.material.normalScale = new THREE.Vector2(0.35, 0.35);
-        o.material.roughnessMap = concreteMaps.roughnessMap;
-      }
-    });
-    scene.add(group);
-    if (motif.onModel) motif.onModel(m.name, group);
-  }, undefined, (err) => {
-    console.error('GLB load failed: ' + m.url, err);
-    window.__diag.models[m.name] = 'ERROR';
-  });
+scene.add(new THREE.AmbientLight(T.lights.ambient.color, T.lights.ambient.intensity));
+for (const key of ['key', 'fill', 'rim']) {
+  const l = T.lights[key];
+  const dir = new THREE.DirectionalLight(l.color, l.intensity);
+  dir.position.set(...l.position);
+  if (key === 'key') {
+    dir.castShadow = true;
+    dir.shadow.mapSize.set(2048, 2048);
+    dir.shadow.camera.near = 1;
+    dir.shadow.camera.far = 140;
+    const d = 36;
+    dir.shadow.camera.left = -d;
+    dir.shadow.camera.right = d;
+    dir.shadow.camera.top = d;
+    dir.shadow.camera.bottom = -d;
+    dir.shadow.bias = -0.0002;
+    dir.shadow.normalBias = 0.03;
+  }
+  scene.add(dir);
 }
 
 // ------------------------------------------------------------
-// 后处理
+// 手稿框架 + 信息流
+// ------------------------------------------------------------
+const structure = createStructure(scene, T.structure);
+structure.group.traverse((o) => {
+  if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+});
+const flow = createFlow(scene, structure, T.flow);
+const annotations = createAnnotations(scene, structure, T);
+const ambience = createAmbience(scene, structure, T, flow);
+const rebar = createRebar(scene, structure, T);
+const pick = createPick(renderer, camera, structure, T);
+
+let xrayOn = false;
+const xrayBtn = document.getElementById('xray');
+xrayBtn.addEventListener('click', () => {
+  xrayOn = !xrayOn;
+  xrayBtn.classList.toggle('is-on', xrayOn);
+  xrayBtn.setAttribute('aria-pressed', String(xrayOn));
+});
+
+window.__diag = {
+  project: T.id,
+  models: { structure: true, flow: true, annotations: true, ambience: true },
+  expected: 4,
+  flow: flow.stats,
+};
+
+const loadingEl = document.getElementById('loading');
+if (loadingEl) {
+  loadingEl.style.opacity = '0';
+  setTimeout(() => loadingEl.remove(), 1000);
+}
+
+// ------------------------------------------------------------
+// 电影后期: 景深 -> 辉光 -> 分级(暗角/颗粒/色差/分离色调) -> 输出
 // ------------------------------------------------------------
 const { composer, bloom, bokeh, gradePass } = createComposer(renderer, scene, camera, T.post);
 
@@ -180,19 +125,11 @@ const { composer, bloom, bokeh, gradePass } = createComposer(renderer, scene, ca
 // 动画循环
 // ------------------------------------------------------------
 const clock = new THREE.Clock();
-const focusVec = new THREE.Vector3(...T.focusPosition);
 
 function animate() {
   requestAnimationFrame(animate);
-  // 先 getDelta() 再读 elapsedTime, 否则 dt≈0
   const dt = clock.getDelta();
   const t = clock.elapsedTime;
-
-  sky.uniforms.uTime.value = t;
-  ocean.uniforms.uTime.value = t;
-  gradePass.uniforms.uTime.value = t;
-  debris.update(t);
-  depth.update(t);
 
   // 开场镜头: 3 秒缓入推进, 之后交还用户
   if (introActive) {
@@ -203,29 +140,17 @@ function animate() {
     if (k >= 1) introActive = false;
   }
 
-  const pulse = motif.update(t, dt);
-  pulseUniform.value = pulse;
-  window.__pulse = pulse;                       // 供视觉 QA 读取
-  focusLight.intensity = T.lights.focus.base + pulse * T.lights.focus.gain;
-
+  window.__pulse = flow.update(t, dt);
+  annotations.update(t);
+  ambience.update(t);
+  rebar.update(dt, xrayOn);
+  // X-ray 时收紧辉光, 避免密集钢筋线把黑洞洗白
+  const bk = Math.min(1, dt * 6);
+  bloom.threshold += ((xrayOn ? 0.85 : T.post.bloomThreshold) - bloom.threshold) * bk;
+  bloom.strength += ((xrayOn ? 0.45 : T.post.bloomStrength) - bloom.strength) * bk;
+  gradePass.uniforms.uTime.value = t;
+  bokeh.uniforms.focus.value = camera.position.distanceTo(controls.target);
   controls.update();
-  shafts.update(t, camera);
-
-  // 景深焦点始终锁在主题焦点
-  bokeh.uniforms.focus.value = camera.position.distanceTo(focusVec);
-
-  // 天球跟随相机, 避免拉远后超出 far 被裁出黑球
-  sky.mesh.position.copy(camera.position);
-
-  // 先渲染倒影纹理: 隐藏海面自身 / 水下元素 / 主题水下元素
-  reflection.update([
-    ocean.mesh,
-    ...(motif.hidden || []),
-    shafts.group,
-    ...depth.hidden,
-  ]);
-  ocean.uniforms.uReflectionMatrix.value.copy(reflection.textureMatrix);
-
   composer.render();
 }
 animate();
@@ -238,5 +163,4 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
   composer.setSize(window.innerWidth, window.innerHeight);
-  reflection.resize(window.innerWidth, window.innerHeight);
 });
