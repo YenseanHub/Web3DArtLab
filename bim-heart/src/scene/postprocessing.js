@@ -21,13 +21,13 @@ export function createComposer(renderer, scene, camera) {
   const bokeh = new BokehPass(scene, camera, {
     focus: 54,
     aperture: 0.00011,
-    maxblur: 0.0045,
+    maxblur: 0.0028,
   });
   composer.addPass(bokeh);
 
   const bloom = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight),
-    0.62, 0.6, 0.82
+    0.55, 0.65, 0.90
   );
   composer.addPass(bloom);
 

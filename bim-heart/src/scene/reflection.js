@@ -10,8 +10,8 @@ import * as THREE from 'three';
 export function createReflection(renderer, scene, camera) {
   const size = new THREE.Vector2();
   renderer.getDrawingBufferSize(size);
-  const rtW = Math.max(640, Math.floor(size.x * 0.65));
-  const rtH = Math.max(360, Math.floor(size.y * 0.65));
+  const rtW = Math.max(640, Math.floor(size.x * 0.9));
+  const rtH = Math.max(360, Math.floor(size.y * 0.9));
 
   const target = new THREE.WebGLRenderTarget(rtW, rtH, {
     minFilter: THREE.LinearFilter,
@@ -22,6 +22,8 @@ export function createReflection(renderer, scene, camera) {
   });
 
   const virtualCamera = new THREE.PerspectiveCamera();
+  // 记忆柱廊只存在于 layer 2: 仅镜像相机可见, 主相机永远看不见
+  virtualCamera.layers.enable(2);
   const textureMatrix = new THREE.Matrix4();
   const lookDir = new THREE.Vector3();
   const lookPoint = new THREE.Vector3();
@@ -62,8 +64,8 @@ export function createReflection(renderer, scene, camera) {
 
   function resize(w, h) {
     target.setSize(
-      Math.max(640, Math.floor(w * 0.65)),
-      Math.max(360, Math.floor(h * 0.65))
+      Math.max(640, Math.floor(w * 0.9)),
+      Math.max(360, Math.floor(h * 0.9))
     );
   }
 

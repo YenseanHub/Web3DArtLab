@@ -15,9 +15,11 @@ const ATMOSPHERE = /* glsl */`
     c = mix(c, uTop, smoothstep(0.18, 0.80, h));
     // 视线向下(地平线以下): 冷灰蓝过渡到深海暗色
     c = mix(c, uTop * 0.55 + uHorizon * 0.45, smoothstep(0.0, -0.55, h));
-    // 太阳圆盘 + 近距辉光
+    // 太阳圆盘 + 两级辉光: 小日轮 + 紧晕 + 极淡远晕 (避免过曝白球)
     float sd = max(dot(d, normalize(uSunDir)), 0.0);
-    c += uSunColor * (smoothstep(0.9985, 0.9995, sd) * 1.6 + pow(sd, 48.0) * 0.3);
+    c += uSunColor * (smoothstep(0.99915, 0.99965, sd) * 1.45
+                    + pow(sd, 160.0) * 0.22
+                    + pow(sd, 20.0) * 0.055);
     return c;
   }
 `;
@@ -49,22 +51,52 @@ export function createSky(sunDirection) {
     uniform vec3 uHorizon;
     uniform vec3 uMid;
     uniform vec3 uTop;
+    uniform float uTime;
     varying vec3 vWorldPos;
     varying vec3 vDir;
 
     ${ATMOSPHERE}
+
+    // 高空卷云: 方向域 FBM, 贴天顶方向拉伸成丝缕状, 缓慢漂移
+    float skyHash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+    float skyNoise(vec2 p){
+      vec2 i = floor(p), f = fract(p);
+      vec2 u = f*f*(3.0-2.0*f);
+      return mix(mix(skyHash(i), skyHash(i+vec2(1.0,0.0)), u.x),
+                 mix(skyHash(i+vec2(0.0,1.0)), skyHash(i+vec2(1.0,1.0)), u.x), u.y);
+    }
+    float skyFbm(vec2 p){
+      float v = 0.0, a = 0.5;
+      for (int i = 0; i < 4; i++) { v += a * skyNoise(p); p = p * 2.13 + vec2(19.7, 7.3); a *= 0.5; }
+      return v;
+    }
 
     void main() {
       // 用从相机出发的视线方向: 与海面严格同色, 太阳位置物理正确
       vec3 viewDir = normalize(vWorldPos - cameraPosition);
       vec3 col = atmosphere(viewDir);
 
+      // 卷云层: 只出现在中高空, 地平线处淡出保证海天无缝
+      float h = viewDir.y;
+      float cirrusMask = smoothstep(0.06, 0.30, h) * (1.0 - smoothstep(0.55, 0.95, h));
+      if (cirrusMask > 0.001) {
+        // 投影到水平面再各向异性拉伸 -> 丝缕状卷云
+        vec2 cp = viewDir.xz / max(h, 0.08);
+        cp = cp * vec2(0.55, 1.6) + vec2(uTime * 0.006, uTime * 0.0022);
+        float cn = skyFbm(cp * 1.35);
+        float cirrus = smoothstep(0.52, 0.78, cn);
+        // 云色: 冷灰上叠一丝太阳暖边 (靠近日光方位微微提亮)
+        float sunSide = pow(max(dot(viewDir, normalize(uSunDir)), 0.0), 3.0);
+        vec3 cloudCol = mix(uMid * 1.35, uHorizon * 1.15, 0.5) + uSunColor * sunSide * 0.10;
+        col = mix(col, cloudCol, cirrus * cirrusMask * 0.34);
+      }
+
       // 高空稀疏星点 (固定在天球上, 用 vDir)
-      float h = vDir.y;
-      if (h > 0.25) {
+      float hs = vDir.y;
+      if (hs > 0.25) {
         vec3 gp = floor(vDir * 220.0);
         float s = fract(sin(dot(gp, vec3(127.1,311.7,74.7))) * 43758.5453);
-        if (s > 0.9975) col += vec3(0.7) * (s - 0.9975) * 400.0 * smoothstep(0.25, 0.6, h);
+        if (s > 0.9975) col += vec3(0.7) * (s - 0.9975) * 400.0 * smoothstep(0.25, 0.6, hs);
       }
 
       gl_FragColor = vec4(col, 1.0);

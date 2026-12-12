@@ -7,9 +7,13 @@ import { createComposer } from './scene/postprocessing.js';
 import { createDebris } from './scene/debris.js';
 import { createReflection } from './scene/reflection.js';
 import { createDepth } from './scene/depth.js';
-import { createConcreteMaps, createVolumetricShafts } from './scene/cinematic.js';
+import { createConcreteMaps, createFleshMaps, createVolumetricShafts, applyMeltWet } from './scene/cinematic.js';
 import { createQuality } from './scene/quality.js';
 import { createInteraction } from './scene/interaction.js';
+import { smoothGeometry } from './scene/smooth.js';
+import { createMemory } from './scene/memory.js';
+import { createAudio } from './scene/audio.js';
+import { beatState, registerBeat, detectBeat } from './scene/heartbeat.js';
 
 // ------------------------------------------------------------
 // 基础
@@ -29,9 +33,11 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x0e1724, 0.0014);   // 冷蓝灰雾 (收敛: 远处残骸/框架不再被灰雾吞掉)
 
 const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
-camera.position.set(34, 7, 44);   // CG 构图: 降机位贴水面 + 推近, 主体占画面 25~35%
+// 初始机位: 高角度俯瞰构图 (观者选定): 俯角约 13°, 海平线落在画面上 1/5,
+// 主体占画面约 18%, 前景残骸厚雪与光路同框
+camera.position.set(78, 36, 102);
 const DEFAULT_CAM = camera.position.clone();
-const DEFAULT_TARGET = new THREE.Vector3(0, 0.6, 0);
+const DEFAULT_TARGET = new THREE.Vector3(0, 0.8, 0);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -42,7 +48,7 @@ controls.maxDistance = 160;
 controls.maxPolarAngle = Math.PI * 0.52;   // 不让相机钻到海面下太多
 controls.autoRotate = false;   // 关闭自动旋转, 由用户手动探索
 
-// 开场镜头推进动画: 3 秒从远景滑到 DEFAULT_CAM, 建立镜头语言的第一印象
+// 开场镜头推进动画: 3 秒从更远的建立镜头滑到 DEFAULT_CAM
 const introStart = performance.now();
 let introActive = true;
 
@@ -50,7 +56,8 @@ let introActive = true;
 const VIEWS = {
   wide:    { pos: new THREE.Vector3(66, 25, 86),  target: new THREE.Vector3(0, 0.8, 0) },
   heart:   { pos: new THREE.Vector3(14, 3.2, 18), target: new THREE.Vector3(-1.6, -0.6, 1.2) },
-  horizon: { pos: new THREE.Vector3(38, 2.4, 52), target: new THREE.Vector3(0, 1.6, -30) },
+  // 走廊避开 (32.6,46.8) 的近景断柱: 旧机位视线正穿它, 前景被整面挡死
+  horizon: { pos: new THREE.Vector3(46, 2.6, 40), target: new THREE.Vector3(0, 1.8, -30) },
 };
 let cameraTween = null;
 function gotoView(name) {
@@ -67,7 +74,12 @@ controls.addEventListener('start', () => { cameraTween = null; });
 
 // 点击心脏触发的额外搏动, 叠加到心跳并随时间衰减
 let pulse = 0;
-function triggerPulse() { pulse = 1; }
+let bio = 0;   // 生物光独立包络: 比 pulse 慢得多, 旋绕数秒后沉回黑暗
+function triggerPulse() { pulse = 1; bio = 1; }
+
+// 心跳起跳检测状态: 一次收缩期只登记一击
+let prevBeat = 0;
+let lastBeatT = -10;
 
 // ------------------------------------------------------------
 // 太阳方向 (落日低角度)
@@ -96,12 +108,20 @@ scene.add(ocean.mesh);
 
 // 程序化混凝土微表面贴图, 供框架与残骸共用
 const concreteMaps = createConcreteMaps();
+// 血肉微表面: 血管沟回法线 + 湿亮粗糙度, 消除"红气球"塑料感
+const fleshMaps = createFleshMaps();
 
 // 周围漂浮的残柱断梁 —— 用与海面一致的波高采样, 随波纹起伏
 const debris = createDebris(scene, concreteMaps);
 
 // 深海纵深: 悬浮微粒 + 柱基深潜 + 静态水下光柱
 const depth = createDepth(scene);
+
+// 倒影泄露记忆: 完整柱廊剪影, 仅镜像相机可见
+const memory = createMemory(scene);
+
+// 程序化环境声 (默认静音, 用户手势开启)
+const audio = createAudio();
 
 // 平面倒影: 镜像相机渲染水上场景 -> 纹理, 由海面 shader 采样
 const reflection = createReflection(renderer, scene, camera);
@@ -148,6 +168,25 @@ const loader = new GLTFLoader();
 let heartMixer = null;
 let heartGroup = null;
 let heartMesh = null;
+let heartMat = null;
+let heartGlow = null;
+
+// 心晕贴图: 径向渐变, 中心实、边缘虚 —— 水下体积红光的 billboard
+function makeGlowTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0.0, 'rgba(255,60,28,0.85)');
+  g.addColorStop(0.25, 'rgba(230,32,14,0.38)');
+  g.addColorStop(0.6, 'rgba(160,16,8,0.12)');
+  g.addColorStop(1.0, 'rgba(120,10,6,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 
 function hideLoading() {
   const loading = document.getElementById('loading');
@@ -183,6 +222,7 @@ function loadModels() {
           o.material.normalMap = concreteMaps.normalMap;
           o.material.normalScale = new THREE.Vector2(0.52, 0.52);
           o.material.roughnessMap = concreteMaps.roughnessMap;
+          applyMeltWet(o.material);   // 不积雪: 水线湿带 + 顶面融雪水膜
         }
       }
     });
@@ -206,6 +246,11 @@ function loadModels() {
       if (o.isMesh) {
         heartMesh = o;
         o.castShadow = false;
+        // 弯管圆滑: 焊接+Laplacian+跨缝法线, 消除折面"断裂"感
+        if (!o.geometry.userData.__smoothed) {
+          smoothGeometry(o.geometry, 2, 0.4);
+          o.geometry.userData.__smoothed = true;
+        }
         // 湿润血肉质感: 清漆层 + 次表面散射(透射/厚度/吸收色) + 自发光
         // 手动构造 Physical: GLB 材质是 Standard, copy() 会因缺 Vector2 字段报错
         if (o.material) {
@@ -213,15 +258,20 @@ function loadModels() {
           o.material = new THREE.MeshPhysicalMaterial({
             color: src.color ? src.color.clone() : new THREE.Color(0xffffff),
             map: src.map || null,
-            normalMap: src.normalMap || null,
-            roughnessMap: src.roughnessMap || null,
+            normalMap: fleshMaps.normalMap,
+            normalScale: new THREE.Vector2(0.6, 0.6),
+            roughnessMap: fleshMaps.roughnessMap,
             metalnessMap: src.metalnessMap || null,
             emissive: new THREE.Color(0xff1405),
             emissiveIntensity: 0.65,
-            roughness: 0.38,
+            roughness: 0.5,
             metalness: 0,
-            clearcoat: 0.9,
-            clearcoatRoughness: 0.2,
+            clearcoat: 0.55,
+            clearcoatRoughness: 0.28,
+            sheen: 0.4,
+            sheenColor: new THREE.Color(0xff6a50),
+            sheenRoughness: 0.6,
+            specularIntensity: 0.7,
             envMapIntensity: 1.2,
             transmission: 0.18,                       // 透光: 边缘透出背后光, 不宜过亮
             thickness: 2.4,                           // 体积厚度, 驱动吸收
@@ -229,6 +279,7 @@ function loadModels() {
             attenuationDistance: 0.9,                 // 越厚越偏赤红, 模拟血液吸收
             ior: 1.4,
           });
+          heartMat = o.material;
         }
         // 启用 morph target
         if (o.morphTargetInfluences && o.morphTargetInfluences.length) {
@@ -238,6 +289,20 @@ function loadModels() {
       }
     });
     scene.add(heartGroup);
+
+    // 水下光晕: 挂在 heartGroup 下 (倒影 pass 隐藏 heartGroup 时一并隐藏),
+    // renderOrder 默认 0, 早于海面(10)绘制, 被海面 alpha 正确覆盖
+    heartGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeGlowTexture(),
+      color: 0xff3a1a,
+      transparent: true,
+      opacity: 0.2,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }));
+    heartGlow.scale.setScalar(7.5);
+    heartGlow.position.set(0, 0.4, 0);
+    heartGroup.add(heartGlow);
 
     // 心跳动画 mixer
     if (gltf.animations && gltf.animations.length) {
@@ -264,6 +329,38 @@ const interaction = createInteraction({
   onView: gotoView,
 });
 
+// 声音开关: 左下角图标按钮, 默认关
+const soundBtn = document.getElementById('sound');
+if (soundBtn) {
+  const syncSound = () => {
+    soundBtn.setAttribute('aria-pressed', String(audio.enabled));
+    soundBtn.classList.toggle('is-on', audio.enabled);
+    const onIcon = document.getElementById('sound-on');
+    const offIcon = document.getElementById('sound-off');
+    if (onIcon) onIcon.hidden = !audio.enabled;
+    if (offIcon) offIcon.hidden = audio.enabled;
+  };
+  soundBtn.addEventListener('click', () => {
+    audio.setEnabled(!audio.enabled);
+    syncSound();
+  });
+  syncSound();
+}
+
+// QA / 调试钩子
+window.__qa = {
+  pulse: triggerPulse,
+  memory: () => memory.force(),
+  audio,
+  cam: camera,
+  mem: () => ({
+    vis: memory.group.visible,
+    op: memory.group.children[0].material.opacity,
+    mask: memory.group.children[0].layers.mask,
+    dbg: memory.dbg,
+  }),
+};
+
 // ------------------------------------------------------------
 // 动画循环
 // ------------------------------------------------------------
@@ -283,12 +380,15 @@ function animate() {
   gradePass.uniforms.uTime.value = t;
   debris.update(t);   // 残骸贴着波浪漂浮
   depth.update(t);    // 悬浮微粒缓慢下沉漂移
+  depth.updatePulse(bio);   // 生物光回应点击
+  memory.update(dt);   // 倒影记忆窗口
+  ocean.uniforms.uMemory.value = memory.dbg.o;
 
   // 开场镜头: 3 秒缓入推进, 之后交还用户控制
   if (introActive) {
     const k = Math.min((performance.now() - introStart) / 3000, 1);
     const e = k * k * (3 - 2 * k);
-    camera.position.lerpVectors(new THREE.Vector3(66, 25, 86), DEFAULT_CAM, e);
+    camera.position.lerpVectors(new THREE.Vector3(104, 48, 136), DEFAULT_CAM, e);
     controls.target.lerpVectors(new THREE.Vector3(0, 0.8, 0), DEFAULT_TARGET, e);
     if (k >= 1) introActive = false;
   }
@@ -305,12 +405,27 @@ function animate() {
   if (heartMesh && heartMesh.morphTargetInfluences && heartMesh.morphTargetInfluences.length) {
     beat = heartMesh.morphTargetInfluences[0];
   }
+  // 心跳起跳: 登记环波源 + 同步声音 thump
+  if (detectBeat(beat, prevBeat, t, lastBeatT)) {
+    registerBeat(t);
+    lastBeatT = t;
+    audio.thump();
+  }
+  prevBeat = beat;
+  ocean.uniforms.uBeatTimes.value.set(beatState.times[0], beatState.times[1], beatState.times[2]);
   pulse *= Math.exp(-dt * 2.2);
+  bio *= Math.exp(-dt * 0.45);
   const displayBeat = Math.min(1, beat + pulse * 0.85);
   heartBeatUniform.value = displayBeat;
   window.__beatValue = displayBeat;
   heartLight.intensity = 8 + displayBeat * 55;
   heartLight.color.setHSL(0.02, 0.95, 0.35 + displayBeat * 0.2);
+  // 心脏自发光与光晕随心跳呼吸: 收缩期更亮更胀, 舒张期沉回暗红
+  if (heartMat) heartMat.emissiveIntensity = 0.48 + displayBeat * 0.62;
+  if (heartGlow) {
+    heartGlow.material.opacity = 0.13 + displayBeat * 0.22;
+    heartGlow.scale.setScalar(7.5 * (1.0 + displayBeat * 0.14));
+  }
   // bloom 强度保持恒定: 太阳/落日光芒不随心跳闪烁; 搏动感只由心脏点光源与 morph 表现
   // bloom.strength 在 createComposer 中设为固定值, 此处不再随 beat 改动
 
@@ -320,7 +435,12 @@ function animate() {
 
   // 景深焦点: 始终锁在心脏, 用户拉近拉远主体都保持清晰
   const focusTarget = heartGroup ? heartGroup.position : DEFAULT_TARGET;
-  bokeh.uniforms.focus.value = camera.position.distanceTo(focusTarget);
+  const focusDist = camera.position.distanceTo(focusTarget);
+  bokeh.uniforms.focus.value = focusDist;
+  // 光圈随焦距平方反比收缩: 对焦远(全景)时景深变深, 前景残骸不再被抹软;
+  // 对焦近(心脏微距)时保留浅景深。上限 1.0 保证不比原基准更糊
+  bokeh.uniforms.aperture.value =
+    0.00011 * Math.min(1.0, Math.max(0.12, (54 / focusDist) ** 2));
 
   // 天球跟随相机: 否则相机拉远到 maxDistance(160) 时, 天球远端 900+160=1060
   // 超出相机 far(1000) 被远裁剪面切掉, 露出黑色背景 —— 画面上就是一个"黑球"缺口

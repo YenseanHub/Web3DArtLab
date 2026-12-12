@@ -12,7 +12,7 @@ const errors = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push(e.message));
 
-await page.goto('http://localhost:5173/', { waitUntil: 'networkidle', timeout: 60000 });
+await page.goto(process.env.URL || 'http://localhost:5173/', { waitUntil: 'networkidle', timeout: 60000 });
 await page.waitForTimeout(5000);
 
 // 鼠标滚轮拉远 (OrbitControls 会 clamp 到 maxDistance=160)

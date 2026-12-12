@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { ringHeight } from './heartbeat.js';
+import { applySnowCoat } from './cinematic.js';
 
 // ============================================================
 // JS 版波高采样 —— 与 ocean.js 顶点着色器的波形逐项对应,
@@ -31,15 +33,21 @@ function fbm(x, z) {
   return v;
 }
 
-// 与 ocean.js 六层 Gerstner 波参数一致
+// 与 ocean.js 七层 Gerstner 波参数一致 (含方向抖动种子与碎浪门控)
 const WAVES = [
-  { dir: [ 1.0,  0.3], steep: 0.075, wavelength: 52.0, speed: 0.65, pA:  1.00, pB:  0.35 },
-  { dir: [-0.6,  1.0], steep: 0.055, wavelength: 33.0, speed: 0.72, pA: -0.80, pB:  0.60 },
-  { dir: [ 0.8, -0.7], steep: 0.040, wavelength: 21.0, speed: 0.85, pA:  0.65, pB: -0.90 },
-  { dir: [-1.0, -0.2], steep: 0.028, wavelength: 13.0, speed: 1.00, pA: -0.55, pB:  1.00 },
-  { dir: [ 0.35, 1.0], steep: 0.020, wavelength: 12.0, speed: 1.15, pA:  0.90, pB:  0.75 },
-  { dir: [-0.9, -0.45],steep: 0.014, wavelength: 10.0, speed: 1.30, pA: -0.70, pB: -0.80 },
+  { dir: [ 1.0,  0.3], steep: 0.075, wavelength: 52.0, speed: 0.65, pA:  1.00, pB:  0.35, jit:  0.0 },
+  { dir: [-0.6,  1.0], steep: 0.055, wavelength: 33.0, speed: 0.72, pA: -0.80, pB:  0.60, jit:  9.1 },
+  { dir: [ 0.8, -0.7], steep: 0.040, wavelength: 21.0, speed: 0.85, pA:  0.65, pB: -0.90, jit: 18.2 },
+  { dir: [-1.0, -0.2], steep: 0.028, wavelength: 13.0, speed: 1.00, pA: -0.55, pB:  1.00, jit: 27.3 },
+  { dir: [ 0.35, 1.0], steep: 0.020, wavelength: 12.0, speed: 1.15, pA:  0.90, pB:  0.75, jit: 36.4 },
+  { dir: [-0.9, -0.45],steep: 0.014, wavelength: 10.0, speed: 1.30, pA: -0.70, pB: -0.80, jit: 45.5 },
+  { dir: [ 0.2, -1.0], steep: 0.012, wavelength:  7.0, speed: 1.50, pA:  0.00, pB:  1.30, jit: -1, chop: true },
 ];
+
+const sstep = (a, b, x) => {
+  const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+};
 
 export function sampleWaveHeight(x, z, t) {
   // 两级域扭曲
@@ -47,25 +55,34 @@ export function sampleWaveHeight(x, z, t) {
   const warpLoZ = fbm(x * 0.011 + 37.2, z * 0.011 + t * 0.026) - 0.5;
   const warpHiX = vnoise(x * 0.048 + t * 0.06, z * 0.048 + 13.4) - 0.5;
   const warpHiZ = vnoise(x * 0.048 + 8.9, z * 0.048 - t * 0.055) - 0.5;
-  const px = x + warpLoX * 22.0 + warpHiX * 7.0;
-  const pz = z + warpLoZ * 22.0 + warpHiZ * 7.0;
+  const px = x + warpLoX * 30.0 + warpHiX * 11.0;
+  const pz = z + warpLoZ * 30.0 + warpHiZ * 11.0;
 
   // 波群包络 + 共享相位扰动
-  let group = 0.40 + vnoise(x * 0.0065 + t * 0.012, z * 0.0065 - t * 0.008);
-  group = Math.min(1.4, Math.max(0.3, group));
-  const phLo = (vnoise(x * 0.018 + t * 0.02, z * 0.018 + 4.7) - 0.5) * 3.4;
-  const phHi = (vnoise(x * 0.041 + 11.3, z * 0.041 - t * 0.026) - 0.5) * 2.2;
+  let group = 0.30 + 1.10 * vnoise(x * 0.0065 + t * 0.012, z * 0.0065 - t * 0.008);
+  group = Math.min(1.6, Math.max(0.2, group));
+  const phLo = (vnoise(x * 0.018 + t * 0.02, z * 0.018 + 4.7) - 0.5) * 5.2;
+  const phHi = (vnoise(x * 0.041 + 11.3, z * 0.041 - t * 0.026) - 0.5) * 3.6;
+  const chopGate = sstep(0.42, 0.72, vnoise(x * 0.02 - t * 0.01, z * 0.02 - t * 0.008));
 
   let y = 0;
   for (const w of WAVES) {
     const len = Math.hypot(w.dir[0], w.dir[1]);
-    const dx = w.dir[0] / len, dz = w.dir[1] / len;
+    let dx = w.dir[0] / len, dz = w.dir[1] / len;
+    if (w.jit >= 0) {
+      const a = (vnoise(x * 0.013 + w.jit, z * 0.013 + t * 0.010) - 0.5) * 0.9;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const rx = ca * dx - sa * dz;
+      dz = sa * dx + ca * dz;
+      dx = rx;
+    }
     const k = 6.2831853 / w.wavelength;
     const c = Math.sqrt(9.8 / k) * w.speed;
     const f = k * (dx * px + dz * pz - c * t) + phLo * w.pA + phHi * w.pB;
-    y += (w.steep / k) * group * Math.sin(f);
+    y += (w.steep / k) * group * (w.chop ? chopGate : 1) * Math.sin(f);
   }
   y += (fbm(x * 0.018 + t * 0.02, z * 0.018 + t * 0.02) - 0.5) * 0.9 * group;
+  y += ringHeight(x, z, t);   // 心跳环波: 残骸随整片海一起被心推动
   return y;
 }
 
@@ -171,6 +188,7 @@ export function createDebris(scene, maps) {
     const m = mat.clone();
     m.color.multiplyScalar(0.86 + pseudo(i * 3.7 + 2.2) * 0.26);
     m.roughness = 0.76 + pseudo(i * 5.1 + 1.1) * 0.14;
+    applySnowCoat(m, 0.38 + pseudo(i * 6.3 + 4.4) * 0.22);   // 厚雪: 逐块厚度不一
     const mesh = new THREE.Mesh(geo, m);
     mesh.castShadow = true;
     mesh.receiveShadow = true;

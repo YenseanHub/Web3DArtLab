@@ -1,0 +1,3 @@
+# 本地依赖缓存与 QA 截图不入库 (手稿 jpg 保留)
+.npm-cache/
+qa-*.png

@@ -14,7 +14,9 @@ const ATMOSPHERE = /* glsl */`
     c = mix(c, uTop, smoothstep(0.18, 0.80, h));
     c = mix(c, uTop * 0.55 + uHorizon * 0.45, smoothstep(0.0, -0.55, h));
     float sd = max(dot(d, normalize(uSunDir)), 0.0);
-    c += uSunColor * (smoothstep(0.9985, 0.9995, sd) * 1.6 + pow(sd, 48.0) * 0.3);
+    c += uSunColor * (smoothstep(0.99915, 0.99965, sd) * 1.45
+                    + pow(sd, 160.0) * 0.22
+                    + pow(sd, 20.0) * 0.055);
     return c;
   }
 `;
@@ -33,10 +35,12 @@ export function createOcean(sunDirection, heartGlowUniform) {
     uMid:         { value: new THREE.Color(0x2c3c52) },
     uTop:         { value: new THREE.Color(0x060c18) },
     uHeartPos:    { value: new THREE.Vector3(0, -1.0, 0) },
+    uBeatTimes:   { value: new THREE.Vector3(-1e3, -1e3, -1e3) },   // 最近三次心跳起跳时刻
     uHeartColor:  { value: new THREE.Color(0xff2a1f) },
     uHeartBeat:   heartGlowUniform, // 外部驱动的心跳强度 0..1
     uFogDensity:  { value: 0.0010 },   // 收敛: 中景保留海面细节, 不再一片灰雾
     uRevealRadius:{ value: 5.5 },   // 心脏附近海面局部透出的半径
+    uMemory:      { value: 0 },   // 记忆泄露强度: 期间中环海面变得更像镜子
     // 平面倒影: 镜像相机渲染的纹理 + 世界坐标->UV 矩阵
     uReflection:      { value: null },
     uReflectionMatrix:{ value: new THREE.Matrix4() },
@@ -44,6 +48,8 @@ export function createOcean(sunDirection, heartGlowUniform) {
 
   const vertexShader = /* glsl */`
     uniform float uTime;
+    uniform vec3 uBeatTimes;
+    uniform vec3 uHeartPos;
     uniform mat4 uReflectionMatrix;
     varying vec3 vWorldPos;
     varying vec3 vNormal;
@@ -73,6 +79,10 @@ export function createOcean(sunDirection, heartGlowUniform) {
     }
 
     // Gerstner 波: 相位扰动 + 波群包络
+    vec2 rot2(vec2 v, float a) {
+      float c = cos(a), s = sin(a);
+      return vec2(c * v.x - s * v.y, s * v.x + c * v.y);
+    }
     vec3 gerstner(vec2 dir, float steep, float wavelength, float speed,
                   float phase, float envelope, vec2 pos, float t,
                   inout vec3 tangent, inout vec3 binormal) {
@@ -102,28 +112,59 @@ export function createOcean(sunDirection, heartGlowUniform) {
         vnoise(pos * 0.048 + vec2(uTime * 0.06, 13.4)),
         vnoise(pos * 0.048 + vec2(8.9, -uTime * 0.055))
       ) - 0.5;
-      vec2 wpos = pos + warpLo * 22.0 + warpHi * 7.0;
+      vec2 wpos = pos + warpLo * 30.0 + warpHi * 11.0;
 
-      // 波群包络: 局部浪高起伏, 局部近乎平
-      float group = 0.40 + vnoise(pos * 0.0065 + vec2(uTime * 0.012, -uTime * 0.008));
-      group = clamp(group, 0.3, 1.4);
+      // 波群包络: 局部浪高起伏, 局部近乎平 (方差加大, 碎浪区更随机)
+      float group = 0.30 + 1.10 * vnoise(pos * 0.0065 + vec2(uTime * 0.012, -uTime * 0.008));
+      group = clamp(group, 0.2, 1.6);
 
-      // 共享相位扰动场, 各层按不同系数混合, 波峰间距不均
-      float phLo = (vnoise(pos * 0.018 + vec2(uTime * 0.02, 4.7)) - 0.5) * 3.4;
-      float phHi = (vnoise(pos * 0.041 + vec2(11.3, -uTime * 0.026)) - 0.5) * 2.2;
+      // 共享相位扰动场, 各层按不同系数混合, 波峰间距不均 (幅度加大)
+      float phLo = (vnoise(pos * 0.018 + vec2(uTime * 0.02, 4.7)) - 0.5) * 5.2;
+      float phHi = (vnoise(pos * 0.041 + vec2(11.3, -uTime * 0.026)) - 0.5) * 3.6;
+
+      // 逐波方向抖动: 打破平行波脊的规律感
+      vec2 d1 = rot2(vec2( 1.0,  0.3),  (vnoise(pos * 0.013 + vec2( 0.0, uTime * 0.010)) - 0.5) * 0.9);
+      vec2 d2 = rot2(vec2(-0.6,  1.0),  (vnoise(pos * 0.013 + vec2( 9.1, uTime * 0.010)) - 0.5) * 0.9);
+      vec2 d3 = rot2(vec2( 0.8, -0.7),  (vnoise(pos * 0.013 + vec2(18.2, uTime * 0.010)) - 0.5) * 0.9);
+      vec2 d4 = rot2(vec2(-1.0, -0.2),  (vnoise(pos * 0.013 + vec2(27.3, uTime * 0.010)) - 0.5) * 0.9);
+      vec2 d5 = rot2(vec2( 0.35, 1.0),  (vnoise(pos * 0.013 + vec2(36.4, uTime * 0.010)) - 0.5) * 0.9);
+      vec2 d6 = rot2(vec2(-0.9, -0.45), (vnoise(pos * 0.013 + vec2(45.5, uTime * 0.010)) - 0.5) * 0.9);
 
       vec3 tangent = vec3(1.0, 0.0, 0.0);
       vec3 binormal = vec3(0.0, 0.0, 1.0);
       vec3 disp = vec3(0.0);
-      disp += gerstner(vec2( 1.0,  0.3), 0.075, 52.0, 0.65, phLo *  1.00 + phHi *  0.35, group, wpos, uTime, tangent, binormal);
-      disp += gerstner(vec2(-0.6,  1.0), 0.055, 33.0, 0.72, phLo * -0.80 + phHi *  0.60, group, wpos, uTime, tangent, binormal);
-      disp += gerstner(vec2( 0.8, -0.7), 0.040, 21.0, 0.85, phLo *  0.65 + phHi * -0.90, group, wpos, uTime, tangent, binormal);
-      disp += gerstner(vec2(-1.0, -0.2), 0.028, 13.0, 1.00, phLo * -0.55 + phHi *  1.00, group, wpos, uTime, tangent, binormal);
-      disp += gerstner(vec2( 0.35, 1.0), 0.020, 12.0, 1.15, phLo *  0.90 + phHi *  0.75, group, wpos, uTime, tangent, binormal);
-      disp += gerstner(vec2(-0.9, -0.45),0.014, 10.0, 1.30, phLo * -0.70 + phHi * -0.80, group, wpos, uTime, tangent, binormal);
+      disp += gerstner(d1, 0.075, 52.0, 0.65, phLo *  1.00 + phHi *  0.35, group, wpos, uTime, tangent, binormal);
+      disp += gerstner(d2, 0.055, 33.0, 0.72, phLo * -0.80 + phHi *  0.60, group, wpos, uTime, tangent, binormal);
+      disp += gerstner(d3, 0.040, 21.0, 0.85, phLo *  0.65 + phHi * -0.90, group, wpos, uTime, tangent, binormal);
+      disp += gerstner(d4, 0.028, 13.0, 1.00, phLo * -0.55 + phHi *  1.00, group, wpos, uTime, tangent, binormal);
+      disp += gerstner(d5, 0.020, 12.0, 1.15, phLo *  0.90 + phHi *  0.75, group, wpos, uTime, tangent, binormal);
+      disp += gerstner(d6, 0.014, 10.0, 1.30, phLo * -0.70 + phHi * -0.80, group, wpos, uTime, tangent, binormal);
+      // 局部短碎浪: 噪声门控出一片一片的细碎波纹, 而非整海均匀
+      float chopGate = smoothstep(0.42, 0.72, vnoise(pos * 0.02 - vec2(uTime * 0.01, uTime * 0.008)));
+      disp += gerstner(vec2(0.2, -1.0), 0.012, 7.0, 1.5, phHi * 1.3, group * chopGate, wpos, uTime, tangent, binormal);
 
       float swell = (fbm(pos * 0.018 + vec2(uTime * 0.02, uTime * 0.02)) - 0.5) * 0.9 * group;
       disp.y += swell;
+
+      // 心跳环波: 每次搏动从心口推出一圈涌浪, 源处极轻、
+      // 推进到整片海逐渐饱满, 远端淡出 —— 心推动整片海
+      for (int i = 0; i < 3; i++) {
+        float age = uTime - uBeatTimes[i];
+        if (age > 0.0 && age < 40.0) {
+          float r = age * 13.0;
+          vec2 rel = pos - uHeartPos.xz;
+          float d = length(rel);
+          float width = 5.0 + r * 0.07;
+          float g = exp(-pow(d - r, 2.0) / (2.0 * width * width));
+          float grow = smoothstep(3.0, 45.0, r) * (1.0 - smoothstep(200.0, 430.0, r));
+          float amp = 0.16 * grow * exp(-age * 0.09);
+          disp.y += amp * g;
+          float slope = amp * g * (-(d - r) / (width * width));
+          vec2 rad = rel / max(d, 0.001);
+          tangent.y += slope * rad.x;
+          binormal.y += slope * rad.y;
+        }
+      }
 
       vec3 newPos = p + disp;
       vec3 n = normalize(cross(binormal, tangent));
@@ -153,6 +194,7 @@ export function createOcean(sunDirection, heartGlowUniform) {
     uniform float uHeartBeat;
     uniform float uFogDensity;
     uniform float uRevealRadius;
+    uniform float uMemory;
     uniform sampler2D uReflection;
     varying vec3 vWorldPos;
     varying vec3 vNormal;
@@ -174,6 +216,18 @@ export function createOcean(sunDirection, heartGlowUniform) {
       vec3 N = normalize(vNormal);
       vec3 V = normalize(cameraPosition - vWorldPos);
       vec3 L = normalize(uSunDir);
+
+      // 近景微法线: 高频细波纹, 只贴近相机, 中远景保持 Gerstner 大波形
+      float camDist0 = length(cameraPosition - vWorldPos);
+      float microW = 1.0 - smoothstep(24.0, 80.0, camDist0);
+      if (microW > 0.001) {
+        vec2 mp = vWorldPos.xz * 0.5;
+        float e = 0.35;
+        float n0 = fogNoise(mp + vec2(uTime * 0.10, -uTime * 0.07));
+        float nx = fogNoise(mp + vec2(e, 0.0) + vec2(uTime * 0.10, -uTime * 0.07));
+        float nz = fogNoise(mp + vec2(0.0, e) + vec2(uTime * 0.10, -uTime * 0.07));
+        N = normalize(N + vec3((n0 - nx) * 0.16, 0.0, (n0 - nz) * 0.16) * microW);
+      }
 
       // 菲涅尔
       float fres = pow(1.0 - max(dot(N, V), 0.0), 4.0);
@@ -201,13 +255,20 @@ export function createOcean(sunDirection, heartGlowUniform) {
       float camDist = length(cameraPosition - vWorldPos);
       float reflFade = 1.0 - smoothstep(120.0, 240.0, camDist);
       float reflMix = reflInside * reflZone * reflFade * 0.68;
+      // 记忆泄露时, 柱廊镜像所在的中环海面局部提反射 —— 海短暂变成镜子
+      float memZone = smoothstep(14.0, 24.0, centerDist) * (1.0 - smoothstep(50.0, 75.0, centerDist));
+      reflMix = clamp(reflMix + uMemory * memZone * 0.55, 0.0, 1.0);
 
-      // 落日高光带 (Blinn + 稀疏 glitter)
+      // 落日高光带 (Blinn + 细碎 glitter): 高频噪声门控出离散闪点,
+      // 压低宽泛镜面项, 光路由"糊白块"变成一条碎钻光带
       vec3 H = normalize(L + V);
-      float spec = pow(max(dot(N, H), 0.0), 180.0);
-      float glit = fogNoise(vWorldPos.xz * 0.32 + vec2(uTime * 0.12, -uTime * 0.09)) *
-                   fogNoise(vWorldPos.xz * 0.17 - vec2(uTime * 0.07, uTime * 0.11));
-      spec *= 0.10 + 1.7 * glit * glit;
+      float spec = pow(max(dot(N, H), 0.0), 420.0);
+      float glit = fogNoise(vWorldPos.xz * 0.9 + vec2(uTime * 0.16, -uTime * 0.12)) *
+                   fogNoise(vWorldPos.xz * 0.55 - vec2(uTime * 0.09, uTime * 0.14));
+      glit = smoothstep(0.25, 0.70, glit);
+      spec *= 0.035 + 1.9 * glit * glit;
+      // 连续低幂镜面: 把离散闪点连成一条完整光路
+      float sheen = pow(max(dot(N, H), 0.0), 60.0);
 
       // 基础水色: 波高 + 噪声共同决定深浅
       float waterN = fogNoise(vWorldPos.xz * 0.045 + vec2(uTime * 0.02, -uTime * 0.015));
@@ -219,7 +280,7 @@ export function createOcean(sunDirection, heartGlowUniform) {
       vec3 reflDark = min(reflTex, sky * 0.75);   // 倒影整体压暗, 不抢心脏焦点
       vec3 skyRefl = mix(sky, reflDark, reflMix);
       vec3 color = mix(water, skyRefl, fres * 0.85);
-      color += uSunColor * spec * 1.1;   // 收敛白色光路, 让心脏成为焦点
+      color += uSunColor * (spec * 1.35 + sheen * 0.06);   // 闪点峰值交给 bloom 收滚
 
       // 建筑四柱脚接触阴影: 按世界坐标到 (±6.2,±6.2) 的距离, 贴合海面的暗斑
       vec2 cp = abs(vWorldPos.xz) - vec2(6.2);
@@ -229,8 +290,16 @@ export function createOcean(sunDirection, heartGlowUniform) {
       // 心脏红光在水面的涟漪反射 + 局部透明露出水下心脏
       vec2 toHeart = vWorldPos.xz - uHeartPos.xz;
       float d = length(toHeart);
-      float ripple = exp(-d * 0.25) * (0.5 + 0.5 * sin(d * 1.8 - uTime * 3.0));
-      color += uHeartColor * ripple * uHeartBeat * 0.9;
+      // 涟漪: 双频叠加 + 噪声扰动波前, 消除"同心圆贴图"感;
+      // 亮度随心跳呼吸, 向外传播的波包随距离衰减
+      float ripN = fogNoise(vWorldPos.xz * 0.35 + vec2(uTime * 0.05, 0.0)) - 0.5;
+      float wave1 = 0.5 + 0.5 * sin(d * 1.7 - uTime * 2.6 + ripN * 2.4);
+      float wave2 = 0.5 + 0.5 * sin(d * 3.1 - uTime * 3.4 - ripN * 1.8);
+      float ripple = exp(-d * 0.40) * (wave1 * 0.78 + wave2 * 0.22);
+      ripple *= 0.35 + 0.65 * uHeartBeat;
+      color += uHeartColor * ripple * 0.55;
+      // 心口正上方一团体积红光: 不随波纹闪烁的稳定"光源感"
+      color += uHeartColor * exp(-d * d * 0.10) * (0.10 + 0.22 * uHeartBeat);
 
       // 心脏上方局部透明: 让"掩藏于水下"的赤诚之心透出 (呼应手稿二元对立)
       float reveal = 1.0 - smoothstep(uRevealRadius * 0.1, uRevealRadius * 1.15, d);

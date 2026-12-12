@@ -4,28 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>♥</text></svg>" />
-  <title>我的建筑心 · My Architectural Heart</title>
+  <title>建筑的心</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #05070d; }
     #app { width: 100%; height: 100%; }
     canvas { display: block; }
-
-    /* 片头文字 —— 呼应手稿意境 */
-    #intro {
-      position: fixed; left: 0; top: 0; width: 100%; height: 100%;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      pointer-events: none; z-index: 10; color: #f3e6d0;
-      font-family: "Songti SC", "SimSun", "Noto Serif SC", serif;
-      text-align: center; opacity: 0; animation: introFade 6s ease-in-out forwards;
-    }
-    #intro .title { font-size: 42px; letter-spacing: 12px; font-weight: 400;
-      text-shadow: 0 2px 30px rgba(220,120,60,0.5); }
-    #intro .sub { margin-top: 18px; font-size: 15px; letter-spacing: 6px; opacity: 0.75; }
-    #intro .line { margin-top: 40px; font-size: 13px; letter-spacing: 3px; opacity: 0.55; line-height: 2; }
-    @keyframes introFade {
-      0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; }
-    }
 
     #hint {
       position: fixed; bottom: 22px; left: 0; width: 100%; text-align: center;
@@ -76,17 +60,63 @@
     #views button.is-active {
       color: rgba(240,247,255,0.9); border-bottom-color: rgba(190,214,236,0.6);
     }
+
+    /* 声音开关: 左下角图标按钮, 与机位按钮同族 */
+    #sound {
+      position: fixed; left: 28px; bottom: calc(30px + env(safe-area-inset-bottom));
+      z-index: var(--ui-z); width: 44px; height: 44px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(7,13,22,0.5);
+      border: 1px solid rgba(190,214,236,0.16); border-radius: 0;
+      color: rgba(226,236,246,0.62); cursor: pointer; pointer-events: auto;
+    }
+    #sound:hover, #sound:focus-visible {
+      color: rgba(240,247,255,0.94); border-color: rgba(190,214,236,0.42); outline: none;
+    }
+    #sound.is-on { color: rgba(240,247,255,0.9); border-color: rgba(190,214,236,0.42); }
+    #sound svg { width: 18px; height: 18px; }
+    #sound svg[hidden] { display: none; }
+
+    /* 右上角现代诗: 竖排冷白细字, 片头结束后淡入, 不拦截画布 */
+    #poem {
+      position: fixed; top: 26px; right: 28px; z-index: var(--ui-z);
+      pointer-events: none; writing-mode: vertical-rl;
+      font-family: "Songti SC", "SimSun", "Noto Serif SC", serif;
+      color: rgba(226,236,246,0.50); font-size: 13px; font-weight: 400;
+      letter-spacing: 4px; line-height: 2.1; max-height: 66vh;
+      text-shadow: 0 0 14px rgba(5,10,18,0.85);
+      opacity: 0; animation: poemFade 4s ease 6.5s forwards;
+    }
+    #poem .poem-title {
+      font-size: 14px; letter-spacing: 6px;
+      color: rgba(238,245,252,0.62);
+    }
+    #poem p { margin-right: 14px; }
+    #poem .poem-note { font-size: 11px; color: rgba(226,236,246,0.34); letter-spacing: 3px; }
+    @keyframes poemFade { to { opacity: 1; } }
+
+    /* 窄屏: 提示文字上移避开机位按钮, 字号收敛 */
+    @media (max-width: 640px) {
+      #hint { bottom: calc(86px + env(safe-area-inset-bottom)); font-size: 11px; letter-spacing: 2px; }
+      #info { right: 16px; max-width: 220px; bottom: calc(110px + env(safe-area-inset-bottom)); }
+      #views { right: 16px; }
+      #sound { left: 16px; }
+      #poem { top: 16px; right: 14px; font-size: 11px; letter-spacing: 2px; line-height: 1.9; max-height: 44vh; }
+      #poem p { margin-right: 9px; }
+    }
   </style>
 </head>
 <body>
   <div id="app"></div>
   <div id="loading">正 在 沉 入 海 面 …</div>
-  <div id="intro">
-    <div class="title">我 的 建 筑 心</div>
-    <div class="sub">MY ARCHITECTURAL HEART</div>
-    <div class="line">在平静的海岸中漂浮着一根板凳<br>水面之下，倒影掩藏它的真实<br>孤寂阴沉的表象之下，是一颗火热赤诚的心</div>
-  </div>
   <div id="hint">拖动旋转 · 滚轮缩放 · 点击查看</div>
+  <div id="poem" role="note" aria-label="诗：建筑的心">
+    <div class="poem-title">建筑的心</div>
+    <p>一品框架漂浮在平静的海洋，<br>雪落满断柱，却在它身上落不住。<br>落日余晖中，水面之下，<br>倒影出框架内心的真实。</p>
+    <p>它看似孤独、刚强，<br>守着一方未落座的天井；<br>但是内心却藏着火热、赤诚，<br>一跳，整片海都记得。</p>
+    <p>深海以一点青蓝回应，<br>倒影泄露曾经完整的年月；<br>谁说土木的人呆又木！<br>冷表象之下，心从未凉过。</p>
+    <div class="poem-note">· 大鸿</div>
+  </div>
   <div id="info" role="status" aria-live="polite">
     <div id="info-title"></div>
     <div id="info-desc"></div>
@@ -96,6 +126,18 @@
     <button id="view-heart" type="button" data-view="heart">心脏</button>
     <button id="view-horizon" type="button" data-view="horizon">海平线</button>
   </div>
+  <button id="sound" type="button" aria-pressed="false" title="环境声：风、浪、心跳">
+    <svg id="sound-off" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <line x1="22" y1="9" x2="16" y2="15"></line>
+      <line x1="16" y1="9" x2="22" y2="15"></line>
+    </svg>
+    <svg id="sound-on" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    </svg>
+  </button>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
