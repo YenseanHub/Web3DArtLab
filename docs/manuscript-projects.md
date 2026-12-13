@@ -15,8 +15,8 @@
 | 我的建筑心.jpg | `bim-heart/` | 基准（已存在，两轮均未改动） |
 | 流动的信息.jpg | `flow-of-information/` | 按手稿重建 |
 | 血脉.jpg | `bloodline/` | 按手稿重建 |
-| 镜面一.jpg | `mirror-one/` | 按手稿重建 |
-| 镜面三.jpg | `mirror-three/` | 按手稿重建 |
+| 镜面一.jpg | `mirror/` | 按手稿重建 |
+| 镜面三.jpg | `line/` | 按手稿重建 |
 
 注：手稿目录中没有「镜面二」，因此只建上述 4 个新项目。每个项目的 `docs/manuscript.jpg` 存有对应手稿原图。
 
@@ -108,8 +108,8 @@ npm run shot            # Playwright 截图（可用 URL/OUT/WAIT 环境变量�
 |---|---|---|---|---|---|
 | `flow-of-information` | 流动的信息.jpg | `flow_bars.glb` / `flow_ring.glb` | ✓ | `qa-final.png` | WebGL2 / 零报错 |
 | `bloodline` | 血脉.jpg | `blood_frame.glb` / `blood_vessels.glb` | ✓ | `qa-final.png` | WebGL2 / 零报错 |
-| `mirror-one` | 镜面一.jpg | `mirror_cell.glb` / `mirror_figures.glb` | ✓ | `qa-final.png` | WebGL2 / 零报错 |
-| `mirror-three` | 镜面三.jpg | `mirror_prisms.glb` / `mirror_rays.glb` | ✓ | `qa-final.png` | WebGL2 / 零报错 |
+| `mirror` | 镜面一.jpg | `mirror_cell.glb` / `mirror_figures.glb` | ✓ | `qa-final.png` | WebGL2 / 零报错 |
+| `line` | 镜面三.jpg | `mirror_prisms.glb` / `mirror_rays.glb` | ✓ | `qa-final.png` | WebGL2 / 零报错 |
 
 统一校验：`window.__diag.models` 全部为 true、控制台 `ERRORS 0`、4 项目共享底座 12 个文件哈希逐字节一致（含新生成器）、每项目 `package.json` / `model-spec.json` / `theme.js` 命名一致、各项目 `dist/models/` 均已包含 GLB。
 

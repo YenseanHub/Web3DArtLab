@@ -1,0 +1,47 @@
+{
+  "version": 5,
+  "project": "mirror",
+  "units": "meter",
+  "note": "《镜面一·映射》几何单一事实源 —— 水平五边形棱柱双层壳: 外壳 mirror_body 为半透单向镜 (表面印外部光鲜场景, 同时透见内部心酸场景); 内壳 inner_shell 中空内壁 = 不为人知的一面。每个面一对场景 (out_* / in_*): 领奖↔凌晨加班 / 竣工合影↔报喜电话 / 高空巡检↔冷盒饭 / 汇报增长↔楼梯间崩溃 / 签约握手↔深夜账单 / 城市天际线↔一盏孤灯。场景贴图由 src/scene/scenes.js 程序化绘制。无弧环 / 无海水 / 无月光 / 无飘雪。blender/build.py 与 scripts/build-models.mjs 读同一份 spec 生成同名 GLB。",
+  "materials": {
+    "mirror":   { "color": [0.86, 0.90, 0.94], "roughness": 0.04, "metallic": 1.0 },
+    "interior": { "color": [0.30, 0.24, 0.19], "roughness": 0.82, "metallic": 0.05, "emissive": [0.10, 0.07, 0.04], "emissiveIntensity": 0.55, "doubleSided": true },
+    "life":     { "color": [1.00, 0.90, 0.76], "roughness": 0.60, "metallic": 0.05, "emissive": [0.45, 0.33, 0.20], "emissiveIntensity": 0.8, "doubleSided": true },
+    "scene":    { "color": [1.00, 1.00, 1.00], "roughness": 0.60, "metallic": 0.05, "doubleSided": false }
+  },
+  "models": [
+    {
+      "file": "mirror_cell.glb",
+      "parts": [
+        {
+          "type": "extrude", "name": "mirror_body",
+          "shape": [[0, 10.5], [-11, -2.5], [-5.2, -8], [5.2, -8], [11, -2.5]],
+          "depth": 9, "pos": [0, 5.1, 0], "rot": [-1.57079633, 0, 0], "material": "mirror"
+        },
+        {
+          "type": "extrude", "name": "inner_shell",
+          "shape": [[0, 9.765], [-10.23, -2.325], [-4.836, -7.44], [4.836, -7.44], [10.23, -2.325]],
+          "depth": 7.8, "pos": [0, 5.1, 0], "rot": [-1.57079633, 0, 0], "material": "interior"
+        }
+      ]
+    },
+    {
+      "file": "mirror_figures.glb",
+      "parts": [
+        { "type": "plane", "name": "out_front",     "size": [8.6, 6.4],  "pos": [0, 5.1, 8.03],        "rot": [0, 0, 0],             "material": "scene" },
+        { "type": "plane", "name": "out_right",     "size": [6.6, 6.4],  "pos": [8.12, 5.1, 5.27],     "rot": [0, 0.7595, 0],        "material": "scene" },
+        { "type": "plane", "name": "out_left",      "size": [6.6, 6.4],  "pos": [-8.12, 5.1, 5.27],    "rot": [0, -0.7595, 0],       "material": "scene" },
+        { "type": "plane", "name": "out_backright", "size": [13.0, 6.4], "pos": [5.52, 5.1, -4.02],    "rot": [0, 2.2717, 0],        "material": "scene" },
+        { "type": "plane", "name": "out_backleft",  "size": [13.0, 6.4], "pos": [-5.52, 5.1, -4.02],   "rot": [0, -2.2717, 0],       "material": "scene" },
+        { "type": "plane", "name": "out_top",       "size": [13.0, 11.0], "pos": [0, 9.63, -1.0],      "rot": [-1.57079633, 0, 0],   "material": "scene" },
+
+        { "type": "plane", "name": "in_front",     "size": [8.4, 6.2],  "pos": [0, 5.0, 7.40],        "rot": [0, 3.14159265, 0],    "material": "scene" },
+        { "type": "plane", "name": "in_right",     "size": [6.4, 6.2],  "pos": [7.49, 5.0, 4.84],     "rot": [0, -2.3818, 0],       "material": "scene" },
+        { "type": "plane", "name": "in_left",      "size": [6.4, 6.2],  "pos": [-7.49, 5.0, 4.84],    "rot": [0, 2.3818, 0],        "material": "scene" },
+        { "type": "plane", "name": "in_backright", "size": [12.6, 6.2], "pos": [5.07, 5.0, -3.68],    "rot": [0, -0.8685, 0],       "material": "scene" },
+        { "type": "plane", "name": "in_backleft",  "size": [12.6, 6.2], "pos": [-5.07, 5.0, -3.68],   "rot": [0, 0.8685, 0],        "material": "scene" },
+        { "type": "plane", "name": "in_top",       "size": [12.0, 10.0], "pos": [0, 8.97, -1.0],      "rot": [1.57079633, 0, 0],    "material": "scene" }
+      ]
+    }
+  ]
+}

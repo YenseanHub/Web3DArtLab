@@ -26,21 +26,23 @@ BIM 构件数据与"只有建筑人才懂的温暖"沿建筑流动；图纸标�
 
 详见 [flow-of-information/README.md](flow-of-information/README.md)
 
-### 镜面一 · 映射 · mirror-one
+### 镜面一 · 映射 · mirror
 
 单个封闭的多边形镜面体块（房屋形轮廓挤出），表面细分镜面区域，反射泄露环境与记忆。
 
-![镜面一](mirror-one/docs/overview.jpg)
+![镜面一](mirror/docs/overview.jpg)
 
-详见 [mirror-one/README.md](mirror-one/README.md)
+详见 [mirror/README.md](mirror/README.md)
 
-### 镜面三 · 折射 · mirror-three
+### 镜面三 · 折射 · line
 
-竖向多层格子框架塔：正面 2 列 × 3 层中空框格 + 背框与角柱，四周错落竖柱、底部削尖长腿，折射光路。
+混凝土框架塔：正面 2 列 × 3 层中空框格 + 背框与角柱，四周错落柱 / 斜撑 / 短梁、底部削尖长腿。
+每个构件代表一个人；毛线是联系，共六种：多股 / 脆弱 / 弯曲 / 失联 / 多向 / 将断未断。
+无海水、月光、飘雪；点击构件可查看它的关系清单。
 
-![镜面三](mirror-three/docs/overview.jpg)
+![镜面三](line/docs/overview.jpg)
 
-详见 [mirror-three/README.md](mirror-three/README.md)
+详见 [line/README.md](line/README.md)
 
 ### 血脉 · bloodline
 

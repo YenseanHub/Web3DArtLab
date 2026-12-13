@@ -24,8 +24,8 @@
 | T0 | 团长 | 共享底座：`src/main.js`、`src/shaders/*`、`src/scene/{postprocessing,cinematic,depth,debris,reflection}.js`、`scripts/*`、`blender/build.py` | 参数化 v2 底座 | 4 项目同名文件哈希一致 |
 | T1 | 团长 | `flow-of-information/*` | 样板项目 | build 通过、截图达标、`__diag.models` 全 true、零报错 |
 | T2 | bloodline-dev | `bloodline/` 下仅 5 个定制文件 | 血脉主题 | 同上 + 血管 GLB 生成 |
-| T3 | mirror-one-dev | `mirror-one/` 下仅 5 个定制文件 | 镜面映射主题 | 同上 + 镜板/人影 GLB 生成 |
-| T4 | mirror-three-dev | `mirror-three/` 下仅 5 个定制文件 | 折射激光主题 | 同上 + 晶体/光线 GLB 生成 |
+| T3 | mirror-dev | `mirror/` 下仅 5 个定制文件 | 镜面映射主题 | 同上 + 镜板/人影 GLB 生成 |
+| T4 | line-dev | `line/` 下仅 5 个定制文件 | 折射激光主题 | 同上 + 晶体/光线 GLB 生成 |
 | T5 | 团长 | `docs/*`、各项目 `README.md` | 交付说明 | 一稿一项目映射清晰 |
 
 定制文件白名单：`package.json`（仅 name）、`index.html`、`src/theme.js`、`model-spec.json`、`src/scene/motif.js`。
@@ -70,5 +70,5 @@
 15. **特效必须依附几何**：数字刻度贴在削尖柱柱身（plane + 标准 0..1 UV）、简笔火柴人是映在镜面表面的平面人影（不是站地上的立体小人）、血流粒子沿 `curve` 的 Catmull-Rom 采样点流动、激光沿**一条**连续折线从源点推进。特效元素不再悬浮在空中。
 16. **曲线双轨一致性**：`curve` 在 Node 端用均匀 Catmull-Rom（tension 0.5，端点复制）采样成折线后走 `PolylineCurve + TubeGeometry`；bpy 端用同一公式采样成 POLY spline；`motif.js` 也复制同一采样函数生成粒子，保证粒子贴着血管实体走。弧长重采样（spacing 1.15）避免采样点过密导致粒子爆炸。
 17. **桩基入水会丢削尖端**：海面 y=0 会遮住水下部分。把《血脉》整体抬离水面、缩短桩基使尖端止于水面上方，4 根削尖桩基才在俯视里可见。
-18. **屋顶斜棱要按轮廓算**：`mirror-one` 第一版斜棱长度/角度拍脑袋，伸出体块像天线。按五边形轮廓顶点重算（长度 12.8、角度 ±0.79）后才贴合斜边。参数化几何也要按实际轮廓数值验算，不能凭印象。
+18. **屋顶斜棱要按轮廓算**：`mirror` 第一版斜棱长度/角度拍脑袋，伸出体块像天线。按五边形轮廓顶点重算（长度 12.8、角度 ±0.79）后才贴合斜边。参数化几何也要按实际轮廓数值验算，不能凭印象。
 19. **验收升级**：除「构建/零报错/画质」外，增加「主体构造与手稿逐项对照」——用转正放大图与终稿并排目检。四项目终稿 `qa-final.png` 均达标，详见 `docs/manuscript-projects.md`。

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='13' font-size='14' fill='%23ff2a1f'>◇</text></svg>" />
+  <title>镜面三 · 折射 | Mirror III — Refraction</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #03060d; }
+    #app { width: 100%; height: 100%; }
+    canvas { display: block; }
+
+    /* 片头文字 —— 深黑蓝底 + 血红激光的冷峻基调 */
+    #intro {
+      position: fixed; left: 0; top: 0; width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      pointer-events: none; z-index: 10; color: #e9eef7;
+      font-family: "Songti SC", "SimSun", "Noto Serif SC", serif;
+      text-align: center; opacity: 0; animation: introFade 6s ease-in-out forwards;
+    }
+    #intro .title { font-size: 42px; letter-spacing: 12px; font-weight: 400;
+      text-shadow: 0 2px 34px rgba(255,42,31,0.60), 0 0 70px rgba(110,74,255,0.28); }
+    #intro .sub { margin-top: 18px; font-size: 15px; letter-spacing: 6px; opacity: 0.75;
+      color: #ff6a58; }
+    #intro .line { margin-top: 40px; font-size: 13px; letter-spacing: 3px; opacity: 0.58; line-height: 2; }
+    @keyframes introFade {
+      0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; }
+    }
+
+    #hint {
+      position: fixed; bottom: 22px; left: 0; width: 100%; text-align: center;
+      color: rgba(233,238,247,0.32); font-size: 12px; letter-spacing: 3px;
+      font-family: "Songti SC", "SimSun", serif; pointer-events: none; z-index: 10;
+    }
+    #loading {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      color: #ff5545; font-family: "Songti SC", serif; font-size: 16px; letter-spacing: 6px;
+      background: #03060d; z-index: 20; transition: opacity 1s ease;
+    }
+
+    /* 关系图例 —— 左下角, 四类红线 */
+    #legend {
+      position: fixed; left: 22px; bottom: 22px; z-index: 10; pointer-events: none;
+      color: rgba(233,238,247,0.62); font-family: "Songti SC", "SimSun", serif;
+      font-size: 12px; letter-spacing: 2px; line-height: 2.1;
+    }
+    #legend .item { display: flex; align-items: center; gap: 10px; }
+    #legend .line { width: 34px; height: 3px; flex: none; border-radius: 2px; position: relative; }
+    #legend .line.bundle {
+      height: 8px; border-radius: 0;
+      background: repeating-linear-gradient(180deg, #a82418 0 2px, transparent 2px 3px);
+    }
+    #legend .line.fragile { height: 1px; background: #6a1a12; }
+    #legend .line.curved {
+      height: 7px; background: none; border-radius: 0;
+      border-bottom: 2px solid #9c2418; border-radius: 0 0 60% 60%;
+    }
+    #legend .line.lost { background: linear-gradient(90deg, #8e1f14, rgba(142,31,20,0)); }
+    #legend .line.multi { background: linear-gradient(#a02a1c, #a02a1c) center / 100% 2px no-repeat; }
+    #legend .line.multi::before, #legend .line.multi::after {
+      content: ""; position: absolute; left: 0; top: 1px; width: 100%; height: 2px; background: #a02a1c;
+    }
+    #legend .line.multi::before { transform: rotate(9deg); transform-origin: left center; }
+    #legend .line.multi::after { transform: rotate(-9deg); transform-origin: left center; }
+    #legend .line.fraying {
+      background: linear-gradient(90deg, #9c2418 0 38%, rgba(156,36,24,0.22) 46% 54%, #9c2418 62% 100%);
+    }
+
+    /* 悬停构件编号 */
+    #tooltip {
+      position: fixed; display: none; z-index: 15; pointer-events: none;
+      padding: 3px 9px; background: rgba(10,11,13,0.82); border: 1px solid rgba(255,74,40,0.35);
+      color: #f3e9e4; font-family: "Songti SC", "SimSun", serif; font-size: 12px; letter-spacing: 2px;
+    }
+
+    /* 选中构件的关系清单 —— 右下角 */
+    #info {
+      position: fixed; right: 22px; bottom: 22px; z-index: 10; display: none;
+      min-width: 190px; max-width: 260px; max-height: 46vh; overflow-y: auto;
+      padding: 12px 14px; background: rgba(10,11,13,0.78);
+      border: 1px solid rgba(233,238,247,0.14);
+      color: rgba(233,238,247,0.78); font-family: "Songti SC", "SimSun", serif;
+      font-size: 12px; letter-spacing: 2px;
+    }
+    #info .head {
+      font-size: 14px; color: #ff6a50; letter-spacing: 3px;
+      padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid rgba(233,238,247,0.12);
+    }
+    #info .row { display: flex; align-items: center; gap: 8px; line-height: 2.0; }
+    #info .row em { margin-left: auto; font-style: normal; opacity: 0.55; }
+    #info .row.empty { opacity: 0.5; }
+    #info .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+    #info .dot.bundle { background: #a82418; }
+    #info .dot.fragile { background: #6a1a12; }
+    #info .dot.curved { background: #9c2418; }
+    #info .dot.lost { background: #8e1f14; }
+    #info .dot.multi { background: #a02a1c; }
+    #info .dot.fraying { background: #9c2418; box-shadow: 0 0 4px rgba(156,36,24,0.6); }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="loading">正 在 追 踪 光 路 …</div>
+  <div id="intro">
+    <div class="title">镜 面 三 · 折 射</div>
+    <div class="sub">MIRROR III — REFRACTION</div>
+    <div class="line">多面体构成立体框架，一条信息的传递经过不同构件<br>有的人错过，有的人碰撞，有的人相遇了<br>人生，不也是这样一次次折转么</div>
+  </div>
+  <div id="legend">
+    <div class="item"><span class="line bundle"></span>多股联系 · 很多根</div>
+    <div class="item"><span class="line fragile"></span>脆弱一线 · 很细一根</div>
+    <div class="item"><span class="line curved"></span>弯曲牵连 · 垂着的弧</div>
+    <div class="item"><span class="line lost"></span>失联 · 折射后飞出</div>
+    <div class="item"><span class="line multi"></span>多向联系 · 一人牵多根</div>
+    <div class="item"><span class="line fraying"></span>将断未断 · 中段颈缩</div>
+  </div>
+  <div id="tooltip"></div>
+  <div id="info"></div>
+  <div id="hint">拖动旋转 · 滚轮缩放 · 点击构件查看它的联系</div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

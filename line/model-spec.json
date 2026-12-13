@@ -1,0 +1,68 @@
+{
+  "version": 2,
+  "project": "line",
+  "units": "meter",
+  "note": "《镜面三·折射》几何单一事实源 —— 混凝土框架塔: 正面 2 列 × 3 层矩形中空框 + 背面对应框 + 四角与中柱 + 长短/方向/粗细不同的错落柱/斜撑/短梁 (手稿「错落的场, 不同构件」)。每个构件代表一个人, 以灰度与尺寸差异区分。格内为斜置混凝土薄板。红线不再硬编码: motif.js 运行时用 Raycaster 对真实梁柱做物理反射, 生成密切/失联/错过/停留四类关系线。blender/build.py 与 scripts/build-models.mjs 读取本文件生成同名 GLB。",
+  "materials": {
+    "concrete":       { "color": [0.36, 0.36, 0.35], "roughness": 0.86, "metallic": 0.04 },
+    "concrete_light": { "color": [0.48, 0.48, 0.46], "roughness": 0.82, "metallic": 0.04 },
+    "concrete_dark":  { "color": [0.22, 0.23, 0.24], "roughness": 0.90, "metallic": 0.04 },
+    "concrete_warm":  { "color": [0.42, 0.39, 0.35], "roughness": 0.85, "metallic": 0.04 },
+    "source":         { "color": [0.95, 0.10, 0.03], "roughness": 0.25, "metallic": 0.00, "emissive": [1.0, 0.18, 0.05], "emissiveIntensity": 1.4 }
+  },
+  "models": [
+    {
+      "file": "mirror_prisms.glb",
+      "parts": [
+        { "type": "frame", "name": "cell_f_a", "size": [8.6, 7.4], "thickness": 0.9,  "depth": 0.9,  "pos": [-4.8, 20, 6.2], "rot": [0, 0, 0], "material": "concrete" },
+        { "type": "frame", "name": "cell_f_b", "size": [8.6, 7.4], "thickness": 1.1,  "depth": 1.0,  "pos": [4.8, 20, 6.2],  "rot": [0, 0, 0], "material": "concrete_warm" },
+        { "type": "frame", "name": "cell_f_c", "size": [8.6, 7.4], "thickness": 0.75, "depth": 0.8,  "pos": [-4.8, 12, 6.2], "rot": [0, 0, 0], "material": "concrete" },
+        { "type": "frame", "name": "cell_f_d", "size": [8.6, 7.4], "thickness": 1.0,  "depth": 0.9,  "pos": [4.8, 12, 6.2],  "rot": [0, 0, 0], "material": "concrete_warm" },
+        { "type": "frame", "name": "cell_f_e", "size": [8.6, 7.4], "thickness": 1.05, "depth": 1.0,  "pos": [-4.8, 4, 6.2],  "rot": [0, 0, 0], "material": "concrete" },
+        { "type": "frame", "name": "cell_f_f", "size": [8.6, 7.4], "thickness": 0.8,  "depth": 0.85, "pos": [4.8, 4, 6.2],   "rot": [0, 0, 0], "material": "concrete" },
+
+        { "type": "frame", "name": "cell_b_a", "size": [8.6, 7.4], "thickness": 0.8, "depth": 0.8, "pos": [-4.8, 20, -6.2], "rot": [0, 0, 0], "material": "concrete_dark" },
+        { "type": "frame", "name": "cell_b_b", "size": [8.6, 7.4], "thickness": 1.0, "depth": 0.9, "pos": [4.8, 20, -6.2],  "rot": [0, 0, 0], "material": "concrete_dark" },
+        { "type": "frame", "name": "cell_b_c", "size": [8.6, 7.4], "thickness": 0.7, "depth": 0.7, "pos": [-4.8, 12, -6.2], "rot": [0, 0, 0], "material": "concrete_dark" },
+        { "type": "frame", "name": "cell_b_d", "size": [8.6, 7.4], "thickness": 0.9, "depth": 0.8, "pos": [4.8, 12, -6.2],  "rot": [0, 0, 0], "material": "concrete_dark" },
+        { "type": "frame", "name": "cell_b_e", "size": [8.6, 7.4], "thickness": 0.8, "depth": 0.8, "pos": [-4.8, 4, -6.2],  "rot": [0, 0, 0], "material": "concrete_dark" },
+        { "type": "frame", "name": "cell_b_f", "size": [8.6, 7.4], "thickness": 0.7, "depth": 0.75, "pos": [4.8, 4, -6.2],  "rot": [0, 0, 0], "material": "concrete_dark" },
+
+        { "type": "box", "name": "post_L_f",  "size": [1.2, 27, 1.2], "pos": [-9.6, 13.5, 6.2],  "rot": [0, 0, 0],        "material": "concrete" },
+        { "type": "box", "name": "post_R_f",  "size": [1.4, 27, 1.4], "pos": [9.6, 13.5, 6.2],   "rot": [0, 0, 0],        "material": "concrete_warm" },
+        { "type": "box", "name": "post_C_f",  "size": [1.0, 27, 1.0], "pos": [0, 13.5, 6.2],     "rot": [0, 0, 0],        "material": "concrete" },
+        { "type": "box", "name": "post_L_b",  "size": [1.1, 27, 1.1], "pos": [-9.6, 13.5, -6.2], "rot": [0, 0, 0],        "material": "concrete_dark" },
+        { "type": "box", "name": "post_R_b",  "size": [1.0, 24, 1.0], "pos": [9.6, 15.0, -6.2],  "rot": [0, 0, 0],        "material": "concrete_dark" },
+        { "type": "box", "name": "post_tilt", "size": [1.1, 19, 1.1], "pos": [12.4, 9.5, 1.0],   "rot": [0, 0, -0.13],    "material": "concrete_warm" },
+        { "type": "box", "name": "beam_top",  "size": [21, 1.1, 1.1], "pos": [0, 26.3, 6.2],     "rot": [0, 0, 0],        "material": "concrete" },
+        { "type": "box", "name": "beam_side", "size": [1.1, 1.1, 12.4], "pos": [-9.6, 26.3, 0],  "rot": [0, 0, 0],        "material": "concrete_dark" },
+
+        { "type": "box", "name": "col_w1", "size": [0.8, 16, 0.8],  "pos": [-13.5, 8, 3.5],   "rot": [0, 0, 0.06],     "material": "concrete" },
+        { "type": "box", "name": "col_w2", "size": [1.5, 10, 1.5],  "pos": [-12.8, 5, -3.8],  "rot": [0, 0, -0.04],    "material": "concrete_dark" },
+        { "type": "box", "name": "col_e1", "size": [0.9, 22, 0.9],  "pos": [13.8, 11, -2.5],  "rot": [0, 0, -0.08],    "material": "concrete" },
+        { "type": "box", "name": "col_e2", "size": [1.3, 7, 1.3],   "pos": [12.9, 3.5, 4.6],  "rot": [0, 0, 0.10],     "material": "concrete_warm" },
+        { "type": "box", "name": "col_n1", "size": [1.0, 18, 1.0],  "pos": [-6.5, 9, -10.5],  "rot": [0.05, 0, 0],     "material": "concrete_dark" },
+        { "type": "box", "name": "col_n2", "size": [0.7, 12, 0.7],  "pos": [5.8, 6, -10.8],   "rot": [-0.06, 0, 0.03], "material": "concrete" },
+
+        { "type": "box", "name": "brace_a", "size": [0.6, 11, 0.6],   "pos": [-7.2, 16, 6.2],  "rot": [0, 0, 0.72],  "material": "concrete_warm" },
+        { "type": "box", "name": "brace_b", "size": [0.55, 9.5, 0.55],"pos": [7.4, 8, 6.2],    "rot": [0, 0, -0.66], "material": "concrete" },
+        { "type": "box", "name": "brace_c", "size": [0.6, 10, 0.6],   "pos": [0, 16, -6.2],    "rot": [0, 0, 0.60],  "material": "concrete_dark" },
+
+        { "type": "box", "name": "stub_a", "size": [5.2, 0.7, 0.7], "pos": [-12.2, 17.5, 6.2], "rot": [0, 0, 0.05],  "material": "concrete" },
+        { "type": "box", "name": "stub_b", "size": [4.4, 0.6, 0.6], "pos": [12.6, 21.5, 6.2],  "rot": [0, 0, -0.07], "material": "concrete_warm" },
+        { "type": "box", "name": "stub_c", "size": [0.6, 0.6, 5.6], "pos": [-9.6, 9.5, -9.0],  "rot": [0.04, 0, 0],  "material": "concrete_dark" },
+        { "type": "box", "name": "stub_d", "size": [3.8, 0.5, 0.5], "pos": [2.0, 28.2, 6.2],   "rot": [0, 0, 0.12],  "material": "concrete" },
+
+        { "type": "blade", "name": "leg_L", "size": [2.2, 2.2], "height": 7.0, "tip": 1.8, "pos": [-5.6, 0.6, 6.2], "rot": [0, 0, 3.14159265], "material": "concrete_dark" },
+        { "type": "blade", "name": "leg_R", "size": [2.2, 2.2], "height": 7.0, "tip": 1.8, "pos": [5.6, 0.6, 6.2],  "rot": [0, 0, 3.14159265], "material": "concrete_dark" },
+        { "type": "box",   "name": "source_box", "size": [2.4, 2.4, 2.4], "pos": [0, 3.4, 7.6], "rot": [0, 0, 0], "material": "concrete_dark" }
+      ]
+    },
+    {
+      "file": "mirror_rays.glb",
+      "parts": [
+        { "type": "sphere", "name": "source_dot", "radius": 0.62, "pos": [0, 3.4, 8.95], "material": "source" }
+      ]
+    }
+  ]
+}
